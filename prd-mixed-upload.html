@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PRD · 混合格式素材上传 · 空间重建</title>
+  <style>
+    :root {
+      --blue-600: #2563EB;
+      --blue-50: #EFF6FF;
+      --blue-100: #DBEAFE;
+      --green-600: #16A34A;
+      --green-50: #F0FDF4;
+      --green-100: #DCFCE7;
+      --amber-600: #D97706;
+      --amber-50: #FFFBEB;
+      --amber-100: #FEF3C7;
+      --red-600: #DC2626;
+      --red-50: #FEF2F2;
+      --gray-50:  #F9FAFB;
+      --gray-100: #F3F4F6;
+      --gray-200: #E5E7EB;
+      --gray-300: #D1D5DB;
+      --gray-400: #9CA3AF;
+      --gray-500: #6B7280;
+      --gray-700: #374151;
+      --gray-800: #1F2937;
+      --gray-900: #111827;
+      --radius: 8px;
+      --radius-lg: 12px;
+      --shadow: 0 1px 4px rgba(0,0,0,.08), 0 2px 8px rgba(0,0,0,.06);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans CJK SC', Roboto, sans-serif;
+      background: var(--gray-50);
+      color: var(--gray-900);
+      line-height: 1.7;
+      font-size: 15px;
+    }
+
+    /* ── Layout ── */
+    .page { max-width: 960px; margin: 0 auto; padding: 48px 24px 80px; }
+
+    /* ── Page header ── */
+    .page-header {
+      background: linear-gradient(135deg, #1e3a8a 0%, #2563EB 100%);
+      border-radius: var(--radius-lg);
+      padding: 40px 40px 36px;
+      color: #fff;
+      margin-bottom: 40px;
+    }
+    .page-header .label {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      opacity: .7;
+      margin-bottom: 10px;
+    }
+    .page-header h1 { font-size: 28px; font-weight: 700; margin-bottom: 12px; }
+    .page-header .subtitle { font-size: 15px; opacity: .85; max-width: 560px; }
+    .meta-row {
+      display: flex; flex-wrap: wrap; gap: 20px;
+      margin-top: 28px; padding-top: 24px;
+      border-top: 1px solid rgba(255,255,255,.2);
+      font-size: 13px; opacity: .8;
+    }
+    .meta-row span b { opacity: 1; }
+
+    /* ── Section ── */
+    .section { margin-bottom: 40px; }
+    .section-title {
+      font-size: 18px; font-weight: 700; color: var(--gray-900);
+      padding-bottom: 10px; border-bottom: 2px solid var(--blue-600);
+      margin-bottom: 20px; display: flex; align-items: center; gap: 8px;
+    }
+    .section-title .num {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: var(--blue-600); color: #fff;
+      font-size: 13px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* ── Card ── */
+    .card {
+      background: #fff; border: 1px solid var(--gray-200);
+      border-radius: var(--radius-lg); padding: 24px;
+      box-shadow: var(--shadow);
+    }
+    .card + .card { margin-top: 16px; }
+
+    /* ── Callout ── */
+    .callout {
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      font-size: 14px;
+      margin: 16px 0;
+      display: flex; gap: 10px; align-items: flex-start;
+    }
+    .callout.info    { background: var(--blue-50);  border-left: 3px solid var(--blue-600);  color: #1e3a8a; }
+    .callout.success { background: var(--green-50); border-left: 3px solid var(--green-600); color: #14532d; }
+    .callout.warning { background: var(--amber-50); border-left: 3px solid var(--amber-600); color: #78350f; }
+    .callout.danger  { background: var(--red-50);   border-left: 3px solid var(--red-600);   color: #7f1d1d; }
+    .callout-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+    .callout-body { flex: 1; }
+    .callout-body b { display: block; margin-bottom: 2px; }
+
+    /* ── Tables ── */
+    .table-wrap { overflow-x: auto; border-radius: var(--radius); }
+    table {
+      width: 100%; border-collapse: collapse;
+      font-size: 14px;
+    }
+    th {
+      background: var(--gray-100); color: var(--gray-700);
+      font-weight: 600; text-align: left;
+      padding: 10px 14px; white-space: nowrap;
+      border-bottom: 1px solid var(--gray-200);
+    }
+    td {
+      padding: 11px 14px; vertical-align: top;
+      border-bottom: 1px solid var(--gray-100);
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--gray-50); }
+    .tag {
+      display: inline-block; padding: 2px 8px;
+      border-radius: 20px; font-size: 12px; font-weight: 500;
+      line-height: 1.6;
+    }
+    .tag-new      { background: var(--green-100); color: var(--green-600); }
+    .tag-unchanged{ background: var(--gray-100);  color: var(--gray-500); }
+    .tag-changed  { background: var(--blue-100);  color: var(--blue-600); }
+    .tag-p0 { background: #fecaca; color: #991b1b; }
+    .tag-p1 { background: var(--amber-100); color: var(--amber-600); }
+    .tag-p2 { background: var(--blue-100); color: var(--blue-600); }
+
+    /* ── Comparison grid ── */
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 640px) { .compare-grid { grid-template-columns: 1fr; } }
+    .compare-card {
+      border-radius: var(--radius);
+      padding: 20px;
+      border: 1px solid var(--gray-200);
+    }
+    .compare-card.before { background: var(--red-50); border-color: #fca5a5; }
+    .compare-card.after  { background: var(--green-50); border-color: #86efac; }
+    .compare-label {
+      font-size: 11px; font-weight: 700; letter-spacing: .06em;
+      text-transform: uppercase; margin-bottom: 12px;
+    }
+    .compare-card.before .compare-label { color: var(--red-600); }
+    .compare-card.after  .compare-label { color: var(--green-600); }
+    .compare-card ul { padding-left: 18px; font-size: 14px; }
+    .compare-card ul li { margin-bottom: 6px; color: var(--gray-700); }
+
+    /* ── Logic box ── */
+    .logic-box {
+      background: var(--gray-900); color: #e5e7eb;
+      border-radius: var(--radius); padding: 20px 24px;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 13px; line-height: 1.9;
+      white-space: pre-wrap; word-break: break-all;
+    }
+    .logic-box .c  { color: #6b7280; }
+    .logic-box .kw { color: #93c5fd; font-weight: 600; }
+    .logic-box .val{ color: #6ee7b7; }
+    .logic-box .op { color: #f9a8d4; }
+
+    /* ── Checklist ── */
+    .checklist { list-style: none; }
+    .checklist li {
+      padding: 8px 0 8px 26px; position: relative;
+      font-size: 14px; border-bottom: 1px solid var(--gray-100);
+    }
+    .checklist li:last-child { border-bottom: none; }
+    .checklist li::before {
+      content: '☐';
+      position: absolute; left: 0;
+      color: var(--gray-400); font-size: 15px;
+    }
+
+    /* ── User story ── */
+    .story-card {
+      background: #fff; border: 1px solid var(--gray-200);
+      border-radius: var(--radius); padding: 16px 20px;
+      margin-bottom: 12px;
+    }
+    .story-card .role {
+      font-size: 12px; font-weight: 600; color: var(--blue-600);
+      text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px;
+    }
+    .story-card .story { font-size: 14px; color: var(--gray-700); }
+    .story-card .value {
+      margin-top: 8px; padding-top: 8px;
+      border-top: 1px dashed var(--gray-200);
+      font-size: 13px; color: var(--gray-500); font-style: italic;
+    }
+
+    /* ── Prose helpers ── */
+    p { margin-bottom: 10px; }
+    h3 { font-size: 15px; font-weight: 600; margin: 18px 0 8px; color: var(--gray-800); }
+    ul, ol { padding-left: 20px; margin-bottom: 10px; }
+    li { margin-bottom: 4px; font-size: 14px; color: var(--gray-700); }
+    code {
+      background: var(--gray-100); padding: 2px 6px;
+      border-radius: 4px; font-size: 13px;
+      font-family: 'SF Mono', monospace; color: var(--gray-800);
+    }
+
+    /* ── Footer ── */
+    .doc-footer {
+      margin-top: 56px; padding-top: 24px;
+      border-top: 1px solid var(--gray-200);
+      font-size: 13px; color: var(--gray-400);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ══════════════════════════════════
+       Page Header
+  ══════════════════════════════════ -->
+  <header class="page-header">
+    <div class="label">Product Requirements Document</div>
+    <h1>空间重建 · 混合格式素材上传</h1>
+    <p class="subtitle">
+      允许用户在同一次上传会话中混合提交多种素材类型（图片、视频、全景视频、3D 点云），
+      替代当前仅支持单一类型上传的限制。
+    </p>
+    <div class="meta-row">
+      <span>版本 <b>v1.0</b></span>
+      <span>日期 <b>2026-05-20</b></span>
+      <span>产品线 <b>空间-3DGS 重建</b></span>
+      <span>状态 <b>待评审</b></span>
+    </div>
+  </header>
+
+  <!-- ══════════════════════════════════
+       1. 背景与目标
+  ══════════════════════════════════ -->
+  <section class="section">
+    <h2 class="section-title"><span class="num">1</span>背景与目标</h2>
+    <div class="card">
+      <h3>背景</h3>
+      <p>
+        当前空间-3DGS 重建的上传入口只允许用户在单次会话中上传<strong>同一种</strong>素材类型。
+        实际拍摄场景往往需要多种素材互补：例如用普通照片覆盖全局结构、用视频补充细节、
+        用全景视频记录特殊角度，三者叠加能显著提升重建精度与完整度。
+        强制单类型上传不仅增加操作步骤，也使重建系统无法利用互补素材的信息。
+      </p>
+      <h3>目标</h3>
+      <ul>
+        <li>支持用户在一次上传操作中混合提交图片、视频、全景视频、3D 点云中的多种类型。</li>
+        <li>各类型的单文件大小限制、文件格式要求保持不变。</li>
+        <li>单次上传总文件大小上限 10 GB 保持不变。</li>
+        <li>各类型各自的数量上限保持不变；混合时按类型分别计数，可同时叠加。</li>
+        <li>降低用户操作复杂度，提升多素材场景下的重建成功率。</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════
+       2. 用户故事
+  ══════════════════════════════════ -->
+  <section class="section">
+    <h2 class="section-title"><span class="num">2</span>用户故事</h2>
+
+    <div class="story-card">
+      <div class="role">摄影师 / 专业用户</div>
+      <div class="story">
+        作为一名专业摄影师，我希望能在同一次创建项目时，
+        同时上传 200 张静态照片和 2 段补充细节的视频，
+        而不必创建两个项目再手动合并结果。
+      </div>
+      <div class="value">价值：减少重复操作，一次提交获取更完整的重建结果。</div>
+    </div>
+
+    <div class="story-card">
+      <div class="role">现场勘测员</div>
+      <div class="story">
+        作为一名勘测员，我在现场同时使用相机拍摄照片和 Insta360 录制全景视频，
+        希望上传时不需要分类整理，直接混合上传即可。
+      </div>
+      <div class="value">价值：降低整理成本，提升工作效率。</div>
+    </div>
+
+    <div class="story-card">
+      <div class="role">3D 扫描工程师</div>
+      <div class="story">
+        作为工程师，我已有 .ply 点云文件作为几何骨架，
+        同时想补充若干照片来增强纹理，希望一次提交完成。
+      </div>
+      <div class="value">价值：点云与图片互补，提升纹理质量。</div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════
+       3. 新版上传规则
+  ══════════════════════════════════ -->
+  <section class="section">
+    <h2 class="section-title"><span class="num">3</span>新版上传规则（核心需求）</h2>
+
+    <div class="callout info">
+      <span class="callout-icon">ℹ️</span>
+      <div class="callout-body">
+        <b>规则读法</b>
+        各类型限额独立计算，不互相占用。混合上传时所有已选文件的体积之和须 ≤ 10 GB。
+        只要每种类型的数量不超过该类型对应上限，且总体积不超 10 GB，即为有效。
+      </div>
+    </div>
+
+    <!-- 3.1 对比 -->
+    <h3>3.1 变更对比</h3>
+    <div class="compare-grid" style="margin-bottom:20px;">
+      <div class="compare-card before">
+        <div class="compare-label">现状（单类型）</div>
+        <ul>
+          <li>每次上传只能选择一种素材类型</li>
+          <li>若需多类型，须创建多个项目</li>
+          <li>类型切换导致操作割裂</li>
+          <li>无法充分利用互补素材</li>
+        </ul>
+      </div>
+      <div class="compare-card after">
+        <div class="compare-label">目标（混合类型）</div>
+        <ul>
+          <li>一次会话可混合上传多种素材</li>
+          <li>各类型独立计数，数量叠加</li>
+          <li>单文件大小限制不变</li>
+          <li>总体积上限 10 GB 不变</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 3.2 详细限制表 -->
+    <h3>3.2 各类型上传限制（新版）</h3>
+    <div class="table-wrap card" style="padding:0;">
+      <table>
+        <thead>
+          <tr>
+            <th>类型</th>
+            <th>支持格式</th>
+            <th>数量上限</th>
+            <th>建议数量</th>
+            <th>单文件大小</th>
+            <th>时长要求</th>
+            <th>变更</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>图片</strong></td>
+            <td><code>.jpg</code> <code>.jpeg</code> <code>.png</code> <code>.webp</code></td>
+            <td>20 – 2000 张</td>
+            <td>50 – 200 张</td>
+            <td>≤ 1 GB / 张</td>
+            <td>—</td>
+            <td><span class="tag tag-unchanged">不变</span></td>
+          </tr>
+          <tr>
+            <td><strong>视频</strong></td>
+            <td><code>.mp4</code> <code>.m4v</code> <code>.mov</code> <code>.qt</code></td>
+            <td>1 – 3 文件</td>
+            <td>—</td>
+            <td>—</td>
+            <td>5 秒 – 5 分钟</td>
+            <td><span class="tag tag-unchanged">不变</span></td>
+          </tr>
+          <tr>
+            <td><strong>全景视频</strong></td>
+            <td><code>.insv</code></td>
+            <td>1 – 3 文件</td>
+            <td>—</td>
+            <td>—</td>
+            <td>≥ 5 秒</td>
+            <td><span class="tag tag-unchanged">不变</span></td>
+          </tr>
+          <tr>
+            <td><strong>3D 点云</strong></td>
+            <td><code>.ply</code> <code>.spz</code></td>
+            <td>1 文件</td>
+            <td>—</td>
+            <td>—</td>
+            <td>—</td>
+            <td><span class="tag tag-unchanged">不变</span></td>
+          </tr>
+          <tr style="background: var(--blue-50);">
+            <td colspan="7" style="padding:10px 14px; font-size:13px; color: var(--blue-600); font-weight:600;">
+              🔗 会话级限制（全类型共享）：单次上传总大小 ≤ 10 GB &nbsp;|&nbsp;
+              支持文件夹导入及 ZIP 压缩包 &nbsp;|&nbsp; 支持从云盘导入
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 3.3 叠加示例 -->
+    <h3>3.3 数量叠加说明</h3>
+    <div class="callout success">
+      <span class="callout-icon">✅</span>
+      <div class="callout-body">
+        <b>叠加规则</b>
+        混合上传时，各类型的数量配额独立计算、互不占用。
+        例如，可同时提交 500 张图片 + 2 个视频 + 1 个全景视频，
+        只要各类型数量在限额内，且所有文件总体积 ≤ 10 GB，即通过校验。
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>合法组合示例</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>图片（张）</th>
+              <th>视频（文件）</th>
+              <th>全景视频（文件）</th>
+              <th>3D 点云（文件）</th>
+              <th>总体积</th>
+              <th>结论</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1</td>
+              <td>500</td>
+              <td>2</td>
+              <td>0</td>
+              <td>0</td>
+              <td>≤ 10 GB</td>
+              <td>✅ 有效</td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td>100</td>
+              <td>0</td>
+              <td>3</td>
+              <td>1</td>
+              <td>≤ 10 GB</td>
+              <td>✅ 有效</td>
+            </tr>
+            <tr>
+              <td>3</td>
+              <td>2000</td>
+              <td>3</td>
+              <td>3</td>
+              <td>1</td>
+              <td>≤ 10 GB</td>
+              <td>✅ 有效（数量均在限额内）</td>
+            </tr>
+            <tr>
+              <td>4</td>
+              <td>50</td>
+              <td>0</td>
+              <td>0</td>
+              <td>0</td>
+              <td>≤ 10 GB</td>
+              <td>✅ 有效（纯图片，无变化）</td>
+            </tr>
+            <tr style="color: var(--red-600); background: var(--red-50);">
+              <td>5</td>
+              <td>2001</td>
+              <td>2</td>
+              <td>0</td>
+              <td>0</td>
+              <td>—</td>
+              <td>❌ 无效（图片超 2000 张）</td>
+            </tr>
+            <tr style="color: var(--red-600); background: var(--red-50);">
+              <td>6</td>
+              <td>1000</td>
+              <td>1</td>
+              <td>0</td>
+              <td>0</td>
+              <td>12 GB</td>
+              <td>❌ 无效（总体积超 10 GB）</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 3.4 校验逻辑 -->
+    <h3>3.4 前端校验逻辑（伪代码）</h3>
+    <div class="logic-box"><span class="c">// 校验函数：uploadSession → { valid, errors }</span>
+<span class="kw">function</span> validateUpload(files) {
+  <span class="kw">const</span> images   = files.filter(f =&gt; IMAGE_EXTS.includes(ext(f)))
+  <span class="kw">const</span> videos   = files.filter(f =&gt; VIDEO_EXTS.includes(ext(f)))
+  <span class="kw">const</span> panoVids = files.filter(f =&gt; ext(f) === <span class="val">'.insv'</span>)
+  <span class="kw">const</span> clouds   = files.filter(f =&gt; CLOUD_EXTS.includes(ext(f)))
+
+  <span class="c">// 类型数量校验（独立）</span>
+  <span class="kw">if</span> (images.length   &gt; <span class="val">0</span> <span class="op">&amp;&amp;</span> images.length &lt; <span class="val">20</span>)  error(<span class="val">'图片最少 20 张'</span>)
+  <span class="kw">if</span> (images.length   &gt; <span class="val">2000</span>)                      error(<span class="val">'图片最多 2000 张'</span>)
+  <span class="kw">if</span> (videos.length   &gt; <span class="val">3</span>)                          error(<span class="val">'视频最多 3 个'</span>)
+  <span class="kw">if</span> (panoVids.length &gt; <span class="val">3</span>)                          error(<span class="val">'全景视频最多 3 个'</span>)
+  <span class="kw">if</span> (clouds.length   &gt; <span class="val">1</span>)                          error(<span class="val">'3D 点云最多 1 个'</span>)
+
+  <span class="c">// 单文件大小校验</span>
+  images.forEach(f =&gt; { <span class="kw">if</span> (f.size &gt; <span class="val">1GB</span>) error(<span class="val">`图片 ${f.name} 超过 1 GB`</span>) })
+
+  <span class="c">// 总大小校验（所有类型共享）</span>
+  <span class="kw">const</span> totalSize = files.reduce((s, f) =&gt; s <span class="op">+</span> f.size, <span class="val">0</span>)
+  <span class="kw">if</span> (totalSize &gt; <span class="val">10GB</span>) error(<span class="val">'单次上传总大小不能超过 10 GB'</span>)
+
+  <span class="c">// 至少包含一种类型</span>
+  <span class="kw">if</span> (files.length === <span class="val">0</span>) error(<span class="val">'请至少选择一个文件'</span>)
+}</div>
+  </section>
+
+  <!-- ══════════════════════════════════
+       4. 功能需求
+  ══════════════════════════════════ -->
+  <section class="section">
+    <h2 class="section-title"><span class="num">4</span>功能需求</h2>
+
+    <div class="card">
+      <h3>FR-01 · 文件选择器支持混合类型</h3>
+      <p>文件选择对话框的 <code>accept</code> 属性应包含所有支持的扩展名，
+        不再按类型分别限制，允许用户在同一次 Open File 操作中选择不同类型的文件。</p>
+      <div class="callout info" style="margin-top:10px;">
+        <span class="callout-icon">ℹ️</span>
+        <div class="callout-body">
+          accept 建议值：<code>.jpg,.jpeg,.png,.webp,.mp4,.m4v,.mov,.qt,.insv,.ply,.spz</code>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>FR-02 · 上传区域 UI 展示所有类型入口</h3>
+      <p>上传区域不再分 Tab 或切换选择单一类型，改为统一的拖拽/点击区域，
+        同时展示所有支持类型的图标与格式说明，让用户清晰了解可上传内容。</p>
+    </div>
+
+    <div class="card">
+      <h3>FR-03 · 已选文件列表按类型分组展示</h3>
+      <p>上传前的文件预览区域按类型（图片 / 视频 / 全景视频 / 3D 点云）分组，
+        各组独立显示数量计数与该类型的剩余配额，方便用户确认是否符合要求。</p>
+    </div>
+
+    <div class="card">
+      <h3>FR-04 · 实时校验与清晰错误提示</h3>
+      <p>每次用户新增或删除文件时，前端立即执行校验（见 §3.4），对每种违规给出独立的内联提示，
+        不允许用户提交不合法的上传组合。</p>
+      <ul style="margin-top:8px;">
+        <li>图片数量不足 20 张时，红色提示"图片至少需要 20 张"</li>
+        <li>超过某类型上限时，禁止继续添加并提示"已达 XX 类型上限"</li>
+        <li>总体积接近 10 GB（≥ 9 GB）时，显示黄色警告；超过时禁止提交并提示超限</li>
+        <li>单张图片超过 1 GB 时，标红该文件并提示</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>FR-05 · 总体积进度指示器</h3>
+      <p>在文件列表上方或下方展示已选总体积与 10 GB 上限的进度条，帮助用户直观感知剩余空间。</p>
+    </div>
+
+    <div class="card">
+      <h3>FR-06 · 上传说明弹窗同步更新</h3>
+      <p>"上传限制"说明弹窗（当前截图中的弹窗）需更新：</p>
+      <ul style="margin-top:8px;">
+        <li>移除"只能选择同一类型"的限制说明或相关图示。</li>
+        <li>数量列改为展示各类型独立限额，并注明"可混合上传"。</li>
+        <li>底部说明文字新增：<em>"支持混合上传多种素材类型，各类型数量独立计算"</em>。</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>FR-07 · 后端接口支持多类型文件</h3>
+      <p>上传接口 / 任务创建接口需接受混合类型的文件列表，
+        并在任务参数中正确区分各文件类型以传递给重建引擎。
+        接口校验逻辑需与前端保持一致（服务端二次校验）。</p>
+    </div>
+
+    <div class="card">
+      <h3>FR-08 · 向后兼容（纯单类型上传）</h3>
+      <p>用户仍可只上传一种类型（行为与旧版完全一致），新版改动不破坏单类型上传的现有流程。</p>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════
+       5. 非功能需求
+  ══════════════════════════════════ -->
+  <section class="section">
+    <h2 class="section-title"><span class="num">5</span>非功能需求</h2>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>维度</th><th>要求</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>性能</strong></td><td>文件选择后 200ms 内完成前端校验并更新 UI 状态</td></tr>
+            <tr><td><strong>可靠性</strong></td><td>断点续传、重试逻辑覆盖混合类型场景，不因类型混合导致上传中断</td></tr>
+            <tr><td><strong>可访问性</strong></td><td>错误提示需符合 WCAG 2.1 AA 色彩对比度要求，支持屏幕阅读器</td></tr>
+            <tr><td><strong>国际化</strong></td><td>所有新增文案需同步提供多语言版本（zh-CN、en-US 为必须）</td></tr>
+            <tr><td><strong>监控</strong></td><td>上报事件：<code>upload_type_mix</code>（含各类型数量字段），用于后续数据分析</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════
+       6. 不在本期范围内
+  ══════════════════════════════════ -->
+  <section class="section">
+    <h2 class="section-title"><span class="num">6</span>本期范围外（Out of Scope）</h2>
+    <div class="card">
+      <ul>
+        <li>调整单文件大小限制（各类型限制维持不变）。</li>
+        <li>调整总体积 10 GB 上限。</li>
+        <li>改变各类型的最大文件数量限制。</li>
+        <li>支持新增文件格式（格式列表不变）。</li>
+        <li>重建引擎内部对多类型素材的融合算法优化（引擎侧另立需求）。</li>
+        <li>移动端 App 上传页面（Web 端优先，App 端另排期）。</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════
+       7. UI/UX 变更说明
+  ══════════════════════════════════ -->
+  <section class="section">
+    <h2 class="section-title"><span class="num">7</span>UI / UX 变更说明</h2>
+    <div class="card">
+      <h3>7.1 上传入口区域</h3>
+      <ul>
+        <li>现有"类型切换 Tab"（物体 / 空间 / AI空间生成）保留，Tab 内部不再有素材类型分选。</li>
+        <li>描述文案由"支持上传：图片（20～2000张…）<em>或</em>视频…<em>或</em>…"改为"支持混合上传以下任意组合"，并列出各类型说明。</li>
+        <li>拖拽上传区域 <code>accept</code> 属性统一为全部支持格式。</li>
+      </ul>
+
+      <h3>7.2 已选文件预览区</h3>
+      <ul>
+        <li>文件按类型分组展示，各组标题显示"类型名 · 已选 X / 上限 Y"。</li>
+        <li>全局体积进度条展示"已选 X.X GB / 10 GB"。</li>
+        <li>违规文件（超单文件大小）标红，组计数超限时显示红色提示。</li>
+      </ul>
+
+      <h3>7.3 上传限制说明弹窗</h3>
+      <div class="table-wrap" style="margin-top:10px;">
+        <table>
+          <thead>
+            <tr><th>字段</th><th>旧文案</th><th>新文案</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>弹窗说明</td>
+              <td>（隐含）只能选同一类型</td>
+              <td>支持混合上传多种素材类型，各类型数量独立计算</td>
+            </tr>
+            <tr>
+              <td>数量列·图片</td>
+              <td>20–2000 张 / 建议 50–200</td>
+              <td>20–2000 张 / 建议 50–200 <span class="tag tag-unchanged">不变</span></td>
+            </tr>
+            <tr>
+              <td>数量列·视频</td>
+              <td>1–3 文件</td>
+              <td>1–3 文件 <span class="tag tag-unchanged">不变</span></td>
+            </tr>
+            <tr>
+              <td>数量列·全景视频</td>
+              <td>1–3 文件</td>
+              <td>1–3 文件 <span class="tag tag-unchanged">不变</span></td>
+            </tr>
+            <tr>
+              <td>数量列·3D 点云</td>
+              <td>1 文件</td>
+              <td>1 文件 <span class="tag tag-unchanged">不变</span></td>
+            </tr>
+            <tr>
+              <td>底部说明</td>
+              <td>单次上传总大小 ≤ 10 GB</td>
+              <td>单次上传总大小 ≤ 10 GB，支持混合上传，各类型数量独立计算 <span class="tag tag-changed">更新</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════
+       8. 需求优先级
+  ══════════════════════════════════ -->
+  <section class="section">
+    <h2 class="section-title"><span class="num">8</span>需求优先级</h2>
+    <div class="card" style="padding:0;">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>需求 ID</th><th>描述</th><th>优先级</th><th>备注</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>FR-01</td><td>文件选择器支持混合类型</td>
+              <td><span class="tag tag-p0">P0</span></td><td>核心能力，必须上线</td>
+            </tr>
+            <tr>
+              <td>FR-04</td><td>实时校验与清晰错误提示</td>
+              <td><span class="tag tag-p0">P0</span></td><td>防止错误提交</td>
+            </tr>
+            <tr>
+              <td>FR-07</td><td>后端接口支持多类型</td>
+              <td><span class="tag tag-p0">P0</span></td><td>前端无法独立上线</td>
+            </tr>
+            <tr>
+              <td>FR-08</td><td>向后兼容单类型上传</td>
+              <td><span class="tag tag-p0">P0</span></td><td>不可回归</td>
+            </tr>
+            <tr>
+              <td>FR-02</td><td>上传区域 UI 更新</td>
+              <td><span class="tag tag-p1">P1</span></td><td>影响用户理解新能力</td>
+            </tr>
+            <tr>
+              <td>FR-03</td><td>文件列表按类型分组</td>
+              <td><span class="tag tag-p1">P1</span></td><td>提升操作透明度</td>
+            </tr>
+            <tr>
+              <td>FR-06</td><td>说明弹窗更新</td>
+              <td><span class="tag tag-p1">P1</span></td><td>同步文档</td>
+            </tr>
+            <tr>
+              <td>FR-05</td><td>总体积进度指示器</td>
+              <td><span class="tag tag-p2">P2</span></td><td>锦上添花，可后续迭代</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════
+       9. 验收标准
+  ══════════════════════════════════ -->
+  <section class="section">
+    <h2 class="section-title"><span class="num">9</span>验收标准（Acceptance Criteria）</h2>
+    <div class="card">
+      <ul class="checklist">
+        <li>用户可在同一次操作中选择包含图片 + 视频的文件组合并成功提交。</li>
+        <li>用户可在同一次操作中选择包含图片 + 全景视频 + 3D 点云的文件组合并成功提交。</li>
+        <li>图片数量超 2000 张时，前端拦截并显示错误，无法点击"创建"。</li>
+        <li>视频超 3 个时，前端拦截并显示错误，无法点击"创建"。</li>
+        <li>全景视频超 3 个时，前端拦截并显示错误，无法点击"创建"。</li>
+        <li>3D 点云超 1 个时，前端拦截并显示错误，无法点击"创建"。</li>
+        <li>单张图片超过 1 GB 时，该文件标红，表单无法提交。</li>
+        <li>所有文件总体积超 10 GB 时，前端拦截并显示总体积超限错误。</li>
+        <li>仅上传纯图片（旧用法）流程未受影响，功能正常。</li>
+        <li>仅上传纯视频流程未受影响，功能正常。</li>
+        <li>"上传限制"弹窗底部文案已更新，包含混合上传说明。</li>
+        <li>上传完成后 <code>upload_type_mix</code> 埋点事件成功上报，包含各类型文件数量字段。</li>
+        <li>服务端对不合法的混合上传请求返回 4xx 错误，不进入重建队列。</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════
+       10. 开放问题
+  ══════════════════════════════════ -->
+  <section class="section">
+    <h2 class="section-title"><span class="num">10</span>开放问题（待决策）</h2>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>#</th><th>问题</th><th>影响方</th><th>状态</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Q1</td>
+              <td>图片 + 3D 点云混合时，点云仅作为几何参考还是参与纹理计算？需引擎团队确认融合策略。</td>
+              <td>引擎、产品</td>
+              <td>🟡 待确认</td>
+            </tr>
+            <tr>
+              <td>Q2</td>
+              <td>视频 + 全景视频同时上传时，是否有特殊的帧提取策略？</td>
+              <td>算法、后端</td>
+              <td>🟡 待确认</td>
+            </tr>
+            <tr>
+              <td>Q3</td>
+              <td>当混合上传包含视频时，视频时长校验（5秒–5分钟）是在前端还是后端执行？目前仅支持前端预检。</td>
+              <td>前端、后端</td>
+              <td>🟡 待确认</td>
+            </tr>
+            <tr>
+              <td>Q4</td>
+              <td>是否需要对"已混合上传"的项目在列表页添加特殊标识（如多类型角标），以区分单类型项目？</td>
+              <td>产品、设计</td>
+              <td>🔵 可选</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <footer class="doc-footer">
+    <span>PRD · 混合格式素材上传 · 空间-3DGS 重建</span>
+    <span>v1.0 · 2026-05-20 · 待评审</span>
+  </footer>
+
+</div>
+</body>
+</html>
