@@ -658,7 +658,7 @@
                 <h2>功能说明</h2>
                 <ul class="hero-list">
                     <li>支持拖拽上传，也支持点击选择 .mov / .mp4 文件。</li>
-                    <li>抽帧上限默认限制为 300 张，避免浏览器内存占用过高。</li>
+                    <li>抽帧上限默认限制为 300 张，输出图片会等比压缩到 500 x 500 以内。</li>
                     <li>支持导出 PNG 或 JPEG 图片，下载文件名包含原视频名和时间点。</li>
                     <li>MOV 的可用性取决于当前浏览器是否支持该视频编码。</li>
                 </ul>
@@ -790,6 +790,7 @@
 
     <script>
         const MAX_FRAMES = 300;
+        const MAX_OUTPUT_SIZE = 500;
         const SEEK_TIMEOUT_MS = 12000;
         const state = {
             file: null,
@@ -955,8 +956,13 @@
             await waitForMetadata(captureVideo);
             const canvas = elements.canvas;
             const context = canvas.getContext("2d");
-            canvas.width = captureVideo.videoWidth || state.width;
-            canvas.height = captureVideo.videoHeight || state.height;
+            const outputSize = getScaledDimensions(
+                captureVideo.videoWidth || state.width,
+                captureVideo.videoHeight || state.height,
+                MAX_OUTPUT_SIZE
+            );
+            canvas.width = outputSize.width;
+            canvas.height = outputSize.height;
 
             for (let index = 0; index < times.length; index += 1) {
                 const time = times[index];
@@ -1262,6 +1268,18 @@
             const frameNumber = String(index).padStart(3, "0");
             const timeLabel = time.toFixed(2).replace(".", "s");
             return `${baseName}_frame_${frameNumber}_${timeLabel}.${extension}`;
+        }
+
+        function getScaledDimensions(width, height, maxSize) {
+            if (!width || !height) {
+                return { width: maxSize, height: maxSize };
+            }
+
+            const scale = Math.min(1, maxSize / width, maxSize / height);
+            return {
+                width: Math.max(1, Math.round(width * scale)),
+                height: Math.max(1, Math.round(height * scale))
+            };
         }
 
         function formatBytes(bytes) {
