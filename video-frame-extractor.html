@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>视频抽帧小工具</title>
+    <style>
+        :root {
+            --color-primary: #2563EB;
+            --color-primary-dark: #1D4ED8;
+            --color-success: #10B981;
+            --color-warning: #F59E0B;
+            --color-error: #EF4444;
+            --color-gray-50: #F9FAFB;
+            --color-gray-100: #F3F4F6;
+            --color-gray-200: #E5E7EB;
+            --color-gray-300: #D1D5DB;
+            --color-gray-400: #9CA3AF;
+            --color-gray-500: #6B7280;
+            --color-gray-700: #374151;
+            --color-gray-900: #111827;
+            --bg-primary: #FFFFFF;
+            --bg-secondary: #F9FAFB;
+            --text-primary: #111827;
+            --text-secondary: #4B5563;
+            --text-tertiary: #9CA3AF;
+            --border-light: #E5E7EB;
+            --space-xs: 4px;
+            --space-sm: 8px;
+            --space-md: 12px;
+            --space-lg: 16px;
+            --space-xl: 24px;
+            --space-2xl: 32px;
+            --radius-md: 8px;
+            --radius-lg: 12px;
+            --radius-xl: 18px;
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
+            --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+            --shadow-lg: 0 18px 48px rgba(15, 23, 42, 0.12);
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: var(--font-sans);
+            color: var(--text-primary);
+            background:
+                radial-gradient(circle at top left, rgba(37, 99, 235, 0.10), transparent 36%),
+                linear-gradient(180deg, #FFFFFF 0%, #F3F7FF 48%, #F9FAFB 100%);
+        }
+
+        button,
+        input,
+        select {
+            font: inherit;
+        }
+
+        .page {
+            width: min(1180px, calc(100vw - 32px));
+            margin: 0 auto;
+            padding: 40px 0 56px;
+        }
+
+        .hero {
+            display: grid;
+            grid-template-columns: minmax(0, 1.1fr) minmax(320px, 0.9fr);
+            gap: var(--space-2xl);
+            align-items: center;
+            margin-bottom: var(--space-2xl);
+        }
+
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-sm);
+            padding: 6px 12px;
+            border-radius: 999px;
+            color: var(--color-primary);
+            background: rgba(37, 99, 235, 0.10);
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: var(--space-lg);
+        }
+
+        .hero h1 {
+            margin: 0 0 var(--space-md);
+            font-size: clamp(32px, 5vw, 54px);
+            line-height: 1.05;
+            letter-spacing: -0.04em;
+        }
+
+        .hero p {
+            max-width: 680px;
+            margin: 0;
+            color: var(--text-secondary);
+            font-size: 17px;
+            line-height: 1.75;
+        }
+
+        .hero-card {
+            position: relative;
+            padding: var(--space-xl);
+            border: 1px solid rgba(37, 99, 235, 0.14);
+            border-radius: var(--radius-xl);
+            background: rgba(255, 255, 255, 0.84);
+            box-shadow: var(--shadow-lg);
+            overflow: hidden;
+        }
+
+        .hero-card::before {
+            content: "";
+            position: absolute;
+            inset: -40% -20% auto auto;
+            width: 220px;
+            height: 220px;
+            border-radius: 50%;
+            background: rgba(37, 99, 235, 0.12);
+        }
+
+        .hero-card h2 {
+            position: relative;
+            margin: 0 0 var(--space-md);
+            font-size: 18px;
+        }
+
+        .hero-list {
+            position: relative;
+            display: grid;
+            gap: var(--space-md);
+            margin: 0;
+            padding: 0;
+            list-style: none;
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .hero-list li {
+            display: flex;
+            gap: var(--space-sm);
+        }
+
+        .hero-list li::before {
+            content: "";
+            width: 8px;
+            height: 8px;
+            margin-top: 7px;
+            border-radius: 50%;
+            background: var(--color-success);
+            flex: 0 0 auto;
+        }
+
+        .panel {
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-xl);
+            background: rgba(255, 255, 255, 0.92);
+            box-shadow: var(--shadow-md);
+        }
+
+        .tool-grid {
+            display: grid;
+            grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+            gap: var(--space-xl);
+            align-items: start;
+        }
+
+        .controls {
+            padding: var(--space-xl);
+        }
+
+        .upload-zone {
+            display: flex;
+            min-height: 210px;
+            align-items: center;
+            justify-content: center;
+            padding: var(--space-xl);
+            border: 2px dashed var(--color-gray-300);
+            border-radius: var(--radius-lg);
+            background: var(--color-gray-50);
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+        }
+
+        .upload-zone:hover,
+        .upload-zone.dragging {
+            border-color: var(--color-primary);
+            background: rgba(37, 99, 235, 0.06);
+            transform: translateY(-1px);
+        }
+
+        .upload-icon {
+            width: 56px;
+            height: 56px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: var(--space-md);
+            border-radius: 18px;
+            background: rgba(37, 99, 235, 0.10);
+            color: var(--color-primary);
+        }
+
+        .upload-title {
+            margin: 0 0 var(--space-xs);
+            font-size: 17px;
+            font-weight: 700;
+        }
+
+        .upload-hint {
+            margin: 0;
+            color: var(--text-secondary);
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .video-preview {
+            display: none;
+            margin-top: var(--space-lg);
+            overflow: hidden;
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-lg);
+            background: #000;
+        }
+
+        .video-preview.active {
+            display: block;
+        }
+
+        .video-preview video {
+            display: block;
+            width: 100%;
+            max-height: 260px;
+            background: #000;
+        }
+
+        .section {
+            margin-top: var(--space-xl);
+        }
+
+        .section-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: var(--space-md);
+            margin-bottom: var(--space-md);
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        .mode-card {
+            display: grid;
+            gap: var(--space-md);
+        }
+
+        .mode-option {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: var(--space-md);
+            padding: var(--space-md);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-md);
+            background: var(--bg-primary);
+            cursor: pointer;
+        }
+
+        .mode-option:has(input:checked) {
+            border-color: rgba(37, 99, 235, 0.55);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.10);
+        }
+
+        .mode-option input[type="radio"] {
+            margin-top: 4px;
+            accent-color: var(--color-primary);
+        }
+
+        .mode-content strong {
+            display: block;
+            margin-bottom: var(--space-xs);
+            font-size: 14px;
+        }
+
+        .mode-content span {
+            display: block;
+            color: var(--text-secondary);
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .field-row {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: var(--space-sm);
+            align-items: center;
+            margin-top: var(--space-md);
+        }
+
+        .field-row input,
+        .format-select {
+            width: 100%;
+            min-height: 40px;
+            padding: 8px 10px;
+            border: 1px solid var(--color-gray-300);
+            border-radius: var(--radius-md);
+            color: var(--text-primary);
+            background: var(--bg-primary);
+            outline: none;
+        }
+
+        .field-row input:focus,
+        .format-select:focus {
+            border-color: var(--color-primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+
+        .field-unit {
+            min-width: 42px;
+            color: var(--text-secondary);
+            font-size: 13px;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: var(--space-sm);
+        }
+
+        .info-item {
+            padding: var(--space-md);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-md);
+            background: var(--color-gray-50);
+        }
+
+        .info-label {
+            display: block;
+            margin-bottom: var(--space-xs);
+            color: var(--text-tertiary);
+            font-size: 12px;
+        }
+
+        .info-value {
+            display: block;
+            min-height: 20px;
+            color: var(--text-primary);
+            font-size: 13px;
+            font-weight: 700;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: var(--space-md);
+            margin-top: var(--space-xl);
+        }
+
+        .btn {
+            min-height: 44px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--space-sm);
+            padding: 10px 16px;
+            border: none;
+            border-radius: var(--radius-md);
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 150ms ease, background 150ms ease, border-color 150ms ease;
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-1px);
+        }
+
+        .btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.55;
+        }
+
+        .btn-primary {
+            color: #FFFFFF;
+            background: var(--color-primary);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: var(--color-primary-dark);
+        }
+
+        .btn-secondary {
+            color: var(--text-primary);
+            background: var(--bg-primary);
+            border: 1px solid var(--color-gray-300);
+        }
+
+        .progress-wrap {
+            display: none;
+            margin-top: var(--space-lg);
+        }
+
+        .progress-wrap.active {
+            display: block;
+        }
+
+        .progress-top {
+            display: flex;
+            justify-content: space-between;
+            gap: var(--space-md);
+            margin-bottom: var(--space-sm);
+            color: var(--text-secondary);
+            font-size: 13px;
+        }
+
+        .progress-bar {
+            height: 8px;
+            overflow: hidden;
+            border-radius: 999px;
+            background: var(--color-gray-200);
+        }
+
+        .progress-fill {
+            width: 0%;
+            height: 100%;
+            border-radius: inherit;
+            background: linear-gradient(90deg, var(--color-primary), #60A5FA);
+            transition: width 180ms ease;
+        }
+
+        .result-panel {
+            min-height: 640px;
+            padding: var(--space-xl);
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            gap: var(--space-lg);
+            align-items: flex-start;
+            margin-bottom: var(--space-lg);
+        }
+
+        .result-header h2 {
+            margin: 0 0 var(--space-xs);
+            font-size: 20px;
+        }
+
+        .result-header p {
+            margin: 0;
+            color: var(--text-secondary);
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .result-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: var(--space-sm);
+        }
+
+        .empty-state {
+            display: grid;
+            place-items: center;
+            min-height: 500px;
+            padding: var(--space-2xl);
+            border: 1px dashed var(--color-gray-300);
+            border-radius: var(--radius-lg);
+            background: var(--color-gray-50);
+            color: var(--text-secondary);
+            text-align: center;
+        }
+
+        .empty-state strong {
+            display: block;
+            margin-bottom: var(--space-sm);
+            color: var(--text-primary);
+            font-size: 16px;
+        }
+
+        .frames-grid {
+            display: none;
+            grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+            gap: var(--space-lg);
+        }
+
+        .frames-grid.active {
+            display: grid;
+        }
+
+        .frame-card {
+            overflow: hidden;
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-lg);
+            background: var(--bg-primary);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .frame-image {
+            display: block;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            object-fit: contain;
+            background:
+                linear-gradient(45deg, #F3F4F6 25%, transparent 25%),
+                linear-gradient(-45deg, #F3F4F6 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #F3F4F6 75%),
+                linear-gradient(-45deg, transparent 75%, #F3F4F6 75%);
+            background-color: #FFFFFF;
+            background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+            background-size: 16px 16px;
+        }
+
+        .frame-meta {
+            padding: var(--space-md);
+        }
+
+        .frame-title {
+            display: flex;
+            justify-content: space-between;
+            gap: var(--space-md);
+            margin-bottom: var(--space-sm);
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .frame-time {
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        .download-link {
+            display: inline-flex;
+            width: 100%;
+            min-height: 36px;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--radius-md);
+            color: var(--color-primary);
+            background: rgba(37, 99, 235, 0.08);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .download-link:hover {
+            background: rgba(37, 99, 235, 0.13);
+        }
+
+        .status {
+            margin-top: var(--space-lg);
+            padding: var(--space-md);
+            border-radius: var(--radius-md);
+            color: var(--text-secondary);
+            background: var(--color-gray-50);
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .status.success {
+            color: #047857;
+            background: rgba(16, 185, 129, 0.10);
+        }
+
+        .status.error {
+            color: #B91C1C;
+            background: rgba(239, 68, 68, 0.10);
+        }
+
+        .status.warning {
+            color: #92400E;
+            background: rgba(245, 158, 11, 0.12);
+        }
+
+        .toast {
+            position: fixed;
+            right: 24px;
+            bottom: 24px;
+            z-index: 20;
+            transform: translateY(18px);
+            opacity: 0;
+            pointer-events: none;
+            max-width: min(360px, calc(100vw - 48px));
+            padding: 12px 16px;
+            border-radius: var(--radius-md);
+            color: #FFFFFF;
+            background: var(--color-gray-900);
+            box-shadow: var(--shadow-lg);
+            font-size: 14px;
+            transition: opacity 180ms ease, transform 180ms ease;
+        }
+
+        .toast.active {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        @media (max-width: 900px) {
+            .hero,
+            .tool-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .result-panel {
+                min-height: auto;
+            }
+        }
+
+        @media (max-width: 560px) {
+            .page {
+                width: min(100vw - 20px, 1180px);
+                padding-top: 24px;
+            }
+
+            .controls,
+            .result-panel {
+                padding: var(--space-lg);
+            }
+
+            .actions,
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .result-header {
+                display: grid;
+            }
+
+            .result-actions {
+                justify-content: stretch;
+            }
+
+            .result-actions .btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="page">
+        <section class="hero">
+            <div>
+                <div class="eyebrow">MOV / MP4 抽帧工具</div>
+                <h1>上传视频，按间隔或总帧数快速导出图片</h1>
+                <p>选择本地 mov、mp4 视频后，可设置每隔几秒抽一帧，或指定一共抽几帧并按总时长自动均匀取点。所有处理都在浏览器本地完成，结果图片可逐张下载。</p>
+            </div>
+            <aside class="hero-card">
+                <h2>功能说明</h2>
+                <ul class="hero-list">
+                    <li>支持拖拽上传，也支持点击选择 .mov / .mp4 文件。</li>
+                    <li>抽帧上限默认限制为 300 张，避免浏览器内存占用过高。</li>
+                    <li>支持导出 PNG 或 JPEG 图片，下载文件名包含原视频名和时间点。</li>
+                    <li>MOV 的可用性取决于当前浏览器是否支持该视频编码。</li>
+                </ul>
+            </aside>
+        </section>
+
+        <section class="tool-grid">
+            <aside class="panel controls">
+                <label class="upload-zone" id="uploadZone" for="videoInput">
+                    <span>
+                        <span class="upload-icon" aria-hidden="true">
+                            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="17 8 12 3 7 8"></polyline>
+                                <line x1="12" y1="3" x2="12" y2="15"></line>
+                            </svg>
+                        </span>
+                        <span class="upload-title">点击或拖拽上传视频</span>
+                        <span class="upload-hint">支持 .mov、.mp4。文件不会上传到服务器，仅在本地浏览器中处理。</span>
+                    </span>
+                </label>
+                <input class="file-input" id="videoInput" type="file" accept="video/mp4,video/quicktime,.mp4,.mov">
+
+                <div class="video-preview" id="videoPreviewWrap">
+                    <video id="videoPreview" controls muted playsinline></video>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">视频信息</div>
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <span class="info-label">文件名</span>
+                            <span class="info-value" id="fileName">未选择</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">文件大小</span>
+                            <span class="info-value" id="fileSize">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">视频时长</span>
+                            <span class="info-value" id="duration">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">分辨率</span>
+                            <span class="info-value" id="resolution">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">抽帧方式</div>
+                    <div class="mode-card">
+                        <label class="mode-option">
+                            <input type="radio" name="extractMode" value="interval" checked>
+                            <span class="mode-content">
+                                <strong>每隔几秒抽一帧</strong>
+                                <span>适合从长视频中稳定采样，例如每 2 秒一张。</span>
+                                <span class="field-row">
+                                    <input id="intervalInput" type="number" min="0.1" step="0.1" value="2" aria-label="抽帧间隔秒数">
+                                    <span class="field-unit">秒</span>
+                                </span>
+                            </span>
+                        </label>
+                        <label class="mode-option">
+                            <input type="radio" name="extractMode" value="count">
+                            <span class="mode-content">
+                                <strong>指定总帧数</strong>
+                                <span>按视频总时长自动均匀计算抽帧时间点。</span>
+                                <span class="field-row">
+                                    <input id="countInput" type="number" min="1" max="300" step="1" value="12" aria-label="总抽帧数量">
+                                    <span class="field-unit">张</span>
+                                </span>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">导出格式</div>
+                    <select class="format-select" id="formatSelect" aria-label="导出图片格式">
+                        <option value="image/png">PNG 图片</option>
+                        <option value="image/jpeg">JPEG 图片</option>
+                    </select>
+                </div>
+
+                <div class="actions">
+                    <button class="btn btn-primary" id="extractBtn" type="button" disabled>开始抽帧</button>
+                    <button class="btn btn-secondary" id="resetBtn" type="button">重置</button>
+                </div>
+
+                <div class="progress-wrap" id="progressWrap">
+                    <div class="progress-top">
+                        <span id="progressText">准备中...</span>
+                        <span id="progressCount">0 / 0</span>
+                    </div>
+                    <div class="progress-bar" aria-hidden="true">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                </div>
+
+                <div class="status" id="status">请选择一个 mov 或 mp4 视频开始。</div>
+            </aside>
+
+            <section class="panel result-panel">
+                <div class="result-header">
+                    <div>
+                        <h2>抽帧结果</h2>
+                        <p id="resultSummary">抽帧完成后，图片会展示在这里。点击单张卡片下方按钮即可下载。</p>
+                    </div>
+                    <div class="result-actions">
+                        <button class="btn btn-secondary" id="downloadAllBtn" type="button" disabled>下载全部</button>
+                        <button class="btn btn-secondary" id="clearFramesBtn" type="button" disabled>清空结果</button>
+                    </div>
+                </div>
+
+                <div class="empty-state" id="emptyState">
+                    <div>
+                        <strong>还没有抽帧图片</strong>
+                        <span>上传视频并点击“开始抽帧”后，会按设置生成可下载图片。</span>
+                    </div>
+                </div>
+                <div class="frames-grid" id="framesGrid"></div>
+            </section>
+        </section>
+    </main>
+
+    <canvas id="captureCanvas" hidden></canvas>
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const MAX_FRAMES = 300;
+        const SEEK_TIMEOUT_MS = 12000;
+        const state = {
+            file: null,
+            videoUrl: "",
+            duration: 0,
+            width: 0,
+            height: 0,
+            frames: []
+        };
+
+        const elements = {
+            uploadZone: document.getElementById("uploadZone"),
+            videoInput: document.getElementById("videoInput"),
+            videoPreviewWrap: document.getElementById("videoPreviewWrap"),
+            videoPreview: document.getElementById("videoPreview"),
+            fileName: document.getElementById("fileName"),
+            fileSize: document.getElementById("fileSize"),
+            duration: document.getElementById("duration"),
+            resolution: document.getElementById("resolution"),
+            intervalInput: document.getElementById("intervalInput"),
+            countInput: document.getElementById("countInput"),
+            formatSelect: document.getElementById("formatSelect"),
+            extractBtn: document.getElementById("extractBtn"),
+            resetBtn: document.getElementById("resetBtn"),
+            downloadAllBtn: document.getElementById("downloadAllBtn"),
+            clearFramesBtn: document.getElementById("clearFramesBtn"),
+            progressWrap: document.getElementById("progressWrap"),
+            progressText: document.getElementById("progressText"),
+            progressCount: document.getElementById("progressCount"),
+            progressFill: document.getElementById("progressFill"),
+            status: document.getElementById("status"),
+            resultSummary: document.getElementById("resultSummary"),
+            emptyState: document.getElementById("emptyState"),
+            framesGrid: document.getElementById("framesGrid"),
+            canvas: document.getElementById("captureCanvas"),
+            toast: document.getElementById("toast")
+        };
+
+        elements.videoInput.addEventListener("change", (event) => {
+            const [file] = event.target.files;
+            if (file) {
+                loadVideo(file);
+            }
+        });
+
+        ["dragenter", "dragover"].forEach((eventName) => {
+            elements.uploadZone.addEventListener(eventName, (event) => {
+                event.preventDefault();
+                elements.uploadZone.classList.add("dragging");
+            });
+        });
+
+        ["dragleave", "drop"].forEach((eventName) => {
+            elements.uploadZone.addEventListener(eventName, (event) => {
+                event.preventDefault();
+                elements.uploadZone.classList.remove("dragging");
+            });
+        });
+
+        elements.uploadZone.addEventListener("drop", (event) => {
+            const [file] = event.dataTransfer.files;
+            if (file) {
+                loadVideo(file);
+            }
+        });
+
+        elements.extractBtn.addEventListener("click", () => {
+            extractFrames().catch((error) => {
+                console.error(error);
+                setStatus(error.message || "抽帧失败，请换一个视频或重试。", "error");
+                setProgress(false);
+                elements.extractBtn.disabled = !state.file;
+            });
+        });
+
+        elements.resetBtn.addEventListener("click", resetTool);
+        elements.clearFramesBtn.addEventListener("click", clearFrames);
+        elements.downloadAllBtn.addEventListener("click", downloadAllFrames);
+
+        document.querySelectorAll("input[name='extractMode'], #intervalInput, #countInput").forEach((element) => {
+            element.addEventListener("input", updatePlannedSummary);
+            element.addEventListener("change", updatePlannedSummary);
+        });
+
+        function loadVideo(file) {
+            if (!isSupportedFile(file)) {
+                setStatus("只支持上传 mov 或 mp4 格式的视频文件。", "error");
+                elements.videoInput.value = "";
+                return;
+            }
+
+            cleanupVideoUrl();
+            clearFrames();
+
+            state.file = file;
+            state.videoUrl = URL.createObjectURL(file);
+            state.duration = 0;
+            state.width = 0;
+            state.height = 0;
+
+            elements.videoPreview.src = state.videoUrl;
+            elements.videoPreviewWrap.classList.add("active");
+            elements.fileName.textContent = file.name;
+            elements.fileSize.textContent = formatBytes(file.size);
+            elements.duration.textContent = "读取中...";
+            elements.resolution.textContent = "读取中...";
+            elements.extractBtn.disabled = true;
+            setStatus("正在读取视频元数据...", "");
+
+            elements.videoPreview.onloadedmetadata = () => {
+                state.duration = elements.videoPreview.duration;
+                state.width = elements.videoPreview.videoWidth;
+                state.height = elements.videoPreview.videoHeight;
+
+                if (!Number.isFinite(state.duration) || state.duration <= 0 || !state.width || !state.height) {
+                    setStatus("无法读取视频时长或分辨率。请确认浏览器支持该视频编码。", "error");
+                    elements.extractBtn.disabled = true;
+                    return;
+                }
+
+                elements.duration.textContent = formatTime(state.duration);
+                elements.resolution.textContent = `${state.width} x ${state.height}`;
+                elements.extractBtn.disabled = false;
+                updatePlannedSummary();
+            };
+
+            elements.videoPreview.onerror = () => {
+                setStatus("视频加载失败。MOV 文件需要浏览器支持对应编码，建议换用 H.264 MP4 或更换浏览器。", "error");
+                elements.duration.textContent = "-";
+                elements.resolution.textContent = "-";
+                elements.extractBtn.disabled = true;
+            };
+
+            elements.videoPreview.load();
+        }
+
+        async function extractFrames() {
+            if (!state.file || !state.videoUrl) {
+                throw new Error("请先上传视频。");
+            }
+
+            const times = getCaptureTimes();
+            if (!times.length) {
+                throw new Error("没有可抽取的时间点，请调整抽帧参数。");
+            }
+
+            if (times.length > MAX_FRAMES) {
+                throw new Error(`本工具单次最多抽取 ${MAX_FRAMES} 张图片，请调大间隔或减少总帧数。`);
+            }
+
+            clearFrames();
+            elements.extractBtn.disabled = true;
+            setProgress(true, 0, times.length);
+            setStatus("抽帧进行中，请不要关闭页面。", "");
+
+            const captureVideo = document.createElement("video");
+            captureVideo.muted = true;
+            captureVideo.playsInline = true;
+            captureVideo.preload = "auto";
+            captureVideo.src = state.videoUrl;
+            captureVideo.crossOrigin = "anonymous";
+
+            await waitForMetadata(captureVideo);
+            const canvas = elements.canvas;
+            const context = canvas.getContext("2d");
+            canvas.width = captureVideo.videoWidth || state.width;
+            canvas.height = captureVideo.videoHeight || state.height;
+
+            for (let index = 0; index < times.length; index += 1) {
+                const time = times[index];
+                updateProgress(index, times.length, `正在抽取 ${formatTime(time)}`);
+                await seekTo(captureVideo, time);
+                context.drawImage(captureVideo, 0, 0, canvas.width, canvas.height);
+                const blob = await canvasToBlob(canvas, elements.formatSelect.value);
+                const extension = elements.formatSelect.value === "image/jpeg" ? "jpg" : "png";
+                const url = URL.createObjectURL(blob);
+                state.frames.push({
+                    index: index + 1,
+                    time,
+                    url,
+                    extension,
+                    filename: buildFrameFilename(state.file.name, index + 1, time, extension)
+                });
+            }
+
+            captureVideo.removeAttribute("src");
+            captureVideo.load();
+
+            updateProgress(times.length, times.length, "抽帧完成");
+            renderFrames();
+            setStatus(`抽帧完成，共生成 ${state.frames.length} 张图片。`, "success");
+            elements.extractBtn.disabled = false;
+        }
+
+        function getCaptureTimes() {
+            const safeEnd = Math.max(0, state.duration - 0.04);
+            const mode = document.querySelector("input[name='extractMode']:checked").value;
+
+            if (mode === "interval") {
+                const interval = Number.parseFloat(elements.intervalInput.value);
+                if (!Number.isFinite(interval) || interval <= 0) {
+                    throw new Error("请输入大于 0 的抽帧间隔。");
+                }
+
+                const times = [];
+                for (let time = 0; time <= safeEnd + 0.0001; time += interval) {
+                    times.push(clampTime(time, safeEnd));
+                    if (times.length > MAX_FRAMES) {
+                        break;
+                    }
+                }
+
+                if (!times.length) {
+                    times.push(0);
+                }
+
+                return uniqueTimes(times);
+            }
+
+            const count = Number.parseInt(elements.countInput.value, 10);
+            if (!Number.isInteger(count) || count < 1) {
+                throw new Error("请输入至少 1 张的总帧数。");
+            }
+            if (count > MAX_FRAMES) {
+                throw new Error(`本工具单次最多抽取 ${MAX_FRAMES} 张图片。`);
+            }
+            if (count === 1) {
+                return [clampTime(safeEnd / 2, safeEnd)];
+            }
+
+            return Array.from({ length: count }, (_, index) => {
+                return clampTime((safeEnd * index) / (count - 1), safeEnd);
+            });
+        }
+
+        function updatePlannedSummary() {
+            if (!state.file || !state.duration) {
+                return;
+            }
+
+            try {
+                const times = getCaptureTimes();
+                const mode = document.querySelector("input[name='extractMode']:checked").value;
+                const description = mode === "interval"
+                    ? `预计按 ${elements.intervalInput.value} 秒间隔抽取 ${times.length} 张图片。`
+                    : `预计按总帧数均匀抽取 ${times.length} 张图片。`;
+                const warning = times.length >= MAX_FRAMES
+                    ? ` 已达到单次 ${MAX_FRAMES} 张上限，如需更多请分段处理。`
+                    : "";
+                setStatus(description + warning, times.length >= MAX_FRAMES ? "warning" : "");
+            } catch (error) {
+                setStatus(error.message, "error");
+            }
+        }
+
+        function renderFrames() {
+            elements.framesGrid.innerHTML = state.frames.map((frame) => {
+                return `
+                    <article class="frame-card">
+                        <img class="frame-image" src="${frame.url}" alt="第 ${frame.index} 帧，时间 ${formatTime(frame.time)}">
+                        <div class="frame-meta">
+                            <div class="frame-title">
+                                <span>第 ${String(frame.index).padStart(3, "0")} 张</span>
+                                <span class="frame-time">${formatTime(frame.time)}</span>
+                            </div>
+                            <a class="download-link" href="${frame.url}" download="${frame.filename}">下载图片</a>
+                        </div>
+                    </article>
+                `;
+            }).join("");
+
+            const hasFrames = state.frames.length > 0;
+            elements.emptyState.style.display = hasFrames ? "none" : "grid";
+            elements.framesGrid.classList.toggle("active", hasFrames);
+            elements.downloadAllBtn.disabled = !hasFrames;
+            elements.clearFramesBtn.disabled = !hasFrames;
+            elements.resultSummary.textContent = hasFrames
+                ? `已生成 ${state.frames.length} 张图片，可逐张下载或点击下载全部。`
+                : "抽帧完成后，图片会展示在这里。点击单张卡片下方按钮即可下载。";
+        }
+
+        function downloadAllFrames() {
+            if (!state.frames.length) {
+                return;
+            }
+
+            state.frames.forEach((frame, index) => {
+                window.setTimeout(() => {
+                    const link = document.createElement("a");
+                    link.href = frame.url;
+                    link.download = frame.filename;
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+                }, index * 120);
+            });
+            showToast(`已开始下载 ${state.frames.length} 张图片`);
+        }
+
+        function clearFrames() {
+            state.frames.forEach((frame) => URL.revokeObjectURL(frame.url));
+            state.frames = [];
+            renderFrames();
+            setProgress(false);
+        }
+
+        function resetTool() {
+            clearFrames();
+            cleanupVideoUrl();
+            state.file = null;
+            state.duration = 0;
+            state.width = 0;
+            state.height = 0;
+            elements.videoInput.value = "";
+            elements.videoPreview.removeAttribute("src");
+            elements.videoPreview.load();
+            elements.videoPreviewWrap.classList.remove("active");
+            elements.fileName.textContent = "未选择";
+            elements.fileSize.textContent = "-";
+            elements.duration.textContent = "-";
+            elements.resolution.textContent = "-";
+            elements.extractBtn.disabled = true;
+            setStatus("请选择一个 mov 或 mp4 视频开始。", "");
+        }
+
+        function isSupportedFile(file) {
+            const name = file.name.toLowerCase();
+            const hasSupportedExtension = name.endsWith(".mp4") || name.endsWith(".mov");
+            const hasSupportedMime = file.type === "video/mp4" || file.type === "video/quicktime";
+            return hasSupportedExtension || hasSupportedMime;
+        }
+
+        function waitForMetadata(video) {
+            return new Promise((resolve, reject) => {
+                if (video.readyState >= 1) {
+                    resolve();
+                    return;
+                }
+
+                video.onloadedmetadata = () => resolve();
+                video.onerror = () => reject(new Error("读取视频元数据失败，请确认浏览器支持该视频编码。"));
+                video.load();
+            });
+        }
+
+        function seekTo(video, time) {
+            return new Promise((resolve, reject) => {
+                let done = false;
+                const timer = window.setTimeout(() => {
+                    if (done) {
+                        return;
+                    }
+                    done = true;
+                    cleanup();
+                    reject(new Error(`跳转到 ${formatTime(time)} 超时，请尝试更小的视频或不同编码。`));
+                }, SEEK_TIMEOUT_MS);
+
+                function cleanup() {
+                    window.clearTimeout(timer);
+                    video.removeEventListener("seeked", handleSeeked);
+                    video.removeEventListener("loadeddata", handleLoadedData);
+                    video.removeEventListener("canplay", handleLoadedData);
+                    video.removeEventListener("error", handleError);
+                }
+
+                function finish() {
+                    if (done) {
+                        return;
+                    }
+                    done = true;
+                    cleanup();
+                    resolve();
+                }
+
+                function handleSeeked() {
+                    finish();
+                }
+
+                function handleLoadedData() {
+                    if (Math.abs(video.currentTime - time) < 0.05 && video.readyState >= 2) {
+                        finish();
+                    }
+                }
+
+                function handleError() {
+                    if (done) {
+                        return;
+                    }
+                    done = true;
+                    cleanup();
+                    reject(new Error("视频 seek 失败，请确认浏览器支持该视频编码。"));
+                }
+
+                if (Math.abs(video.currentTime - time) < 0.01 && video.readyState >= 2) {
+                    finish();
+                    return;
+                }
+
+                video.addEventListener("seeked", handleSeeked);
+                video.addEventListener("loadeddata", handleLoadedData);
+                video.addEventListener("canplay", handleLoadedData);
+                video.addEventListener("error", handleError);
+                video.currentTime = time;
+            });
+        }
+
+        function canvasToBlob(canvas, mimeType) {
+            return new Promise((resolve, reject) => {
+                canvas.toBlob((blob) => {
+                    if (blob) {
+                        resolve(blob);
+                    } else {
+                        reject(new Error("图片生成失败，请重试。"));
+                    }
+                }, mimeType, 0.92);
+            });
+        }
+
+        function setProgress(visible, current = 0, total = 0) {
+            elements.progressWrap.classList.toggle("active", visible);
+            updateProgress(current, total, visible ? "准备中..." : "");
+        }
+
+        function updateProgress(current, total, text) {
+            const percent = total ? Math.round((current / total) * 100) : 0;
+            elements.progressText.textContent = text;
+            elements.progressCount.textContent = total ? `${current} / ${total}` : "0 / 0";
+            elements.progressFill.style.width = `${percent}%`;
+        }
+
+        function setStatus(message, type) {
+            elements.status.textContent = message;
+            elements.status.className = type ? `status ${type}` : "status";
+        }
+
+        function showToast(message) {
+            elements.toast.textContent = message;
+            elements.toast.classList.add("active");
+            window.clearTimeout(showToast.timer);
+            showToast.timer = window.setTimeout(() => {
+                elements.toast.classList.remove("active");
+            }, 2200);
+        }
+
+        function cleanupVideoUrl() {
+            if (state.videoUrl) {
+                URL.revokeObjectURL(state.videoUrl);
+                state.videoUrl = "";
+            }
+        }
+
+        function clampTime(time, end) {
+            return Math.min(Math.max(0, Number(time.toFixed(3))), end);
+        }
+
+        function uniqueTimes(times) {
+            const seen = new Set();
+            return times.filter((time) => {
+                const key = time.toFixed(3);
+                if (seen.has(key)) {
+                    return false;
+                }
+                seen.add(key);
+                return true;
+            });
+        }
+
+        function buildFrameFilename(videoName, index, time, extension) {
+            const baseName = videoName.replace(/\.[^.]+$/, "").replace(/[^\w\u4e00-\u9fa5-]+/g, "_");
+            const frameNumber = String(index).padStart(3, "0");
+            const timeLabel = time.toFixed(2).replace(".", "s");
+            return `${baseName}_frame_${frameNumber}_${timeLabel}.${extension}`;
+        }
+
+        function formatBytes(bytes) {
+            if (!Number.isFinite(bytes) || bytes <= 0) {
+                return "0 B";
+            }
+
+            const units = ["B", "KB", "MB", "GB", "TB"];
+            const power = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+            const value = bytes / Math.pow(1024, power);
+            return `${value.toFixed(value >= 10 || power === 0 ? 0 : 1)} ${units[power]}`;
+        }
+
+        function formatTime(seconds) {
+            if (!Number.isFinite(seconds)) {
+                return "-";
+            }
+
+            const roundedTenths = Math.round(Math.max(0, seconds) * 10);
+            const minutes = Math.floor(roundedTenths / 600);
+            const secondsTenths = roundedTenths % 600;
+            const wholeSeconds = Math.floor(secondsTenths / 10);
+            const decimal = secondsTenths % 10;
+            return `${String(minutes).padStart(2, "0")}:${String(wholeSeconds).padStart(2, "0")}.${decimal}`;
+        }
+    </script>
+</body>
+</html>
