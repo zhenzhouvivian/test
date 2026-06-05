@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>热点编辑器 · Aholo3D</title>
+<style>
+:root{
+  --bg:#1b1b1d;--surface:#242426;--surface2:#2c2c2e;
+  --border:rgba(255,255,255,.14);--border2:rgba(255,255,255,.08);
+  --text:#fff;--muted:rgba(255,255,255,.55);--dim:rgba(255,255,255,.28);
+  --cta:#3b82f6;--cta-h:#2563eb;--cta-subtle:rgba(59,130,246,.18);
+  --success:#2dd4bf;--danger:#f87171;--warn:#f59e0b;
+  --font:'Poppins','PingFang SC',Arial,sans-serif;
+  --r-m:10px;--r-s:7px;--r-xs:5px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;font-family:var(--font)}
+body{background:var(--bg);color:var(--text);display:flex;flex-direction:column}
+
+/* ── Top bar ── */
+.topbar{height:48px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 16px;border-bottom:1px solid var(--border);flex-shrink:0;
+  background:var(--surface)}
+.topbar-logo{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700}
+.topbar-logo svg{width:20px;height:20px}
+.topbar-actions{display:flex;gap:8px}
+.btn{padding:6px 14px;border-radius:var(--r-s);font-size:12px;font-weight:500;
+  cursor:pointer;border:none;font-family:var(--font);transition:all .15s}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}
+.btn-ghost:hover{color:var(--text);border-color:rgba(255,255,255,.28)}
+.btn-primary{background:var(--cta);color:#fff}
+.btn-primary:hover{background:var(--cta-h)}
+.btn-sm{padding:5px 12px;font-size:11px}
+
+/* ── Layout ── */
+.app{display:flex;flex:1;overflow:hidden}
+
+/* ── Viewer (left) ── */
+.viewer{flex:1;position:relative;overflow:hidden;background:#0e0e10}
+#viewer-canvas{position:absolute;inset:0;width:100%;height:100%}
+
+/* Hotspot markers on viewer */
+.hotspot-marker{position:absolute;transform:translate(-50%,-50%);cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  transition:all .2s}
+.hotspot-marker:hover .hm-ring{transform:scale(1.15)}
+.hm-ring{width:36px;height:36px;border-radius:50%;
+  background:rgba(59,130,246,.85);border:2px solid rgba(255,255,255,.7);
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 0 0 4px rgba(59,130,246,.25);
+  transition:transform .2s;position:relative}
+.hm-ring.selected{border-color:#fff;box-shadow:0 0 0 4px rgba(59,130,246,.4),0 0 16px rgba(59,130,246,.5)}
+.hm-ring.proximity{background:rgba(168,85,247,.85);box-shadow:0 0 0 4px rgba(168,85,247,.25)}
+.hm-seq{position:absolute;top:-4px;right:-4px;width:14px;height:14px;
+  border-radius:50%;background:#fff;color:#1b1b1d;font-size:8px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;
+  border:1px solid rgba(59,130,246,.5)}
+.hm-icon{font-size:16px;line-height:1}
+.hm-title{font-size:11px;font-weight:600;color:#fff;
+  background:rgba(0,0,0,.6);padding:2px 8px;border-radius:10px;
+  white-space:nowrap;backdrop-filter:blur(4px);max-width:100px;
+  overflow:hidden;text-overflow:ellipsis;display:none}
+.hotspot-marker.show-title .hm-title{display:block}
+
+/* Proximity aura */
+.prox-aura{position:absolute;border-radius:50%;
+  background:rgba(168,85,247,.06);border:1px dashed rgba(168,85,247,.3);
+  pointer-events:none;transform:translate(-50%,-50%);
+  display:none}
+.hotspot-marker.proximity-mode .prox-aura{display:block}
+
+/* Add hotspot btn */
+.add-hotspot-btn{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);
+  background:rgba(27,27,29,.85);border:1px solid var(--border);
+  border-radius:20px;padding:8px 18px;font-size:12px;color:var(--muted);
+  cursor:pointer;font-family:var(--font);backdrop-filter:blur(8px);
+  transition:all .15s;display:flex;align-items:center;gap:7px}
+.add-hotspot-btn:hover{color:#fff;border-color:rgba(255,255,255,.3)}
+
+/* Viewer hint */
+.viewer-hint{position:absolute;top:16px;left:50%;transform:translateX(-50%);
+  font-size:11px;color:rgba(255,255,255,.35);
+  background:rgba(0,0,0,.4);padding:4px 12px;border-radius:20px;
+  pointer-events:none}
+
+/* ── Right panel ── */
+.right-panel{width:320px;flex-shrink:0;border-left:1px solid var(--border);
+  background:var(--surface);display:flex;flex-direction:column;overflow:hidden}
+.panel-empty{flex:1;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:10px;color:var(--dim);font-size:13px;text-align:center}
+.panel-empty svg{opacity:.3}
+
+/* Panel header */
+.panel-hd{padding:14px 16px 10px;border-bottom:1px solid var(--border2);flex-shrink:0;
+  display:flex;align-items:center;justify-content:space-between}
+.panel-hd-title{font-size:13px;font-weight:600}
+.panel-close{width:24px;height:24px;border-radius:5px;background:transparent;
+  border:none;color:var(--muted);cursor:pointer;font-size:16px;
+  display:flex;align-items:center;justify-content:center;transition:all .15s}
+.panel-close:hover{background:rgba(255,255,255,.08);color:#fff}
+
+/* Scrollable body */
+.panel-body{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:18px}
+.panel-body::-webkit-scrollbar{width:3px}
+.panel-body::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:2px}
+
+/* Panel footer */
+.panel-ft{padding:12px 16px;border-top:1px solid var(--border2);flex-shrink:0;
+  display:flex;gap:8px}
+.panel-ft .btn{flex:1;padding:8px}
+
+/* ── Form components ── */
+.form-section{display:flex;flex-direction:column;gap:8px}
+.section-label{font-size:11px;font-weight:600;color:var(--muted);
+  letter-spacing:.04em;text-transform:uppercase}
+.form-input{width:100%;padding:8px 10px;border-radius:var(--r-s);
+  background:var(--surface2);border:1px solid var(--border);
+  color:var(--text);font-size:13px;font-family:var(--font);outline:none;
+  transition:border-color .15s}
+.form-input:focus{border-color:var(--cta)}
+.form-input::placeholder{color:var(--dim)}
+.form-input.error{border-color:var(--danger)}
+.input-hint{font-size:11px;color:var(--danger);margin-top:3px}
+
+/* ── Style cards ── */
+.style-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.style-card{padding:10px 8px 8px;border-radius:var(--r-s);border:1.5px solid var(--border2);
+  background:var(--surface2);cursor:pointer;transition:all .15s;text-align:center}
+.style-card:hover{border-color:rgba(255,255,255,.25);background:rgba(255,255,255,.05)}
+.style-card.selected{border-color:var(--cta);background:var(--cta-subtle)}
+.style-card .sc-preview{height:44px;display:flex;align-items:center;justify-content:center;
+  margin-bottom:6px;gap:5px;position:relative}
+.style-card .sc-label{font-size:11px;color:var(--muted)}
+.style-card.selected .sc-label{color:var(--cta)}
+/* Mini hotspot preview inside card */
+.mini-ring{width:22px;height:22px;border-radius:50%;background:var(--cta);
+  display:flex;align-items:center;justify-content:center;font-size:11px;
+  flex-shrink:0;position:relative}
+.mini-seq{position:absolute;top:-4px;right:-4px;width:10px;height:10px;
+  border-radius:50%;background:#fff;color:#1b1b1d;font-size:6px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;border:1px solid var(--cta)}
+.mini-title-chip{background:rgba(0,0,0,.5);border-radius:3px;padding:2px 5px;
+  font-size:9px;color:#fff;white-space:nowrap}
+
+/* ── Radio group ── */
+.radio-group{display:flex;flex-direction:column;gap:6px}
+.radio-item{display:flex;align-items:flex-start;gap:10px;padding:9px 11px;
+  border-radius:var(--r-s);border:1.5px solid var(--border2);
+  background:var(--surface2);cursor:pointer;transition:all .15s}
+.radio-item:hover{border-color:rgba(255,255,255,.22)}
+.radio-item.selected{border-color:var(--cta);background:var(--cta-subtle)}
+.radio-dot{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--muted);
+  flex-shrink:0;margin-top:2px;position:relative;transition:all .15s}
+.radio-item.selected .radio-dot{border-color:var(--cta)}
+.radio-dot::after{content:'';position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%) scale(0);width:6px;height:6px;
+  border-radius:50%;background:var(--cta);transition:transform .15s}
+.radio-item.selected .radio-dot::after{transform:translate(-50%,-50%) scale(1)}
+.radio-text{display:flex;flex-direction:column;gap:2px}
+.radio-name{font-size:12px;font-weight:500}
+.radio-desc{font-size:11px;color:var(--dim)}
+
+/* ── Icon grid ── */
+.icon-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.icon-cell{aspect-ratio:1;border-radius:var(--r-s);border:1.5px solid var(--border2);
+  background:var(--surface2);cursor:pointer;transition:all .15s;
+  display:flex;align-items:center;justify-content:center;font-size:20px;
+  position:relative;overflow:hidden}
+.icon-cell:hover{border-color:rgba(255,255,255,.25);background:rgba(255,255,255,.05)}
+.icon-cell.selected{border-color:var(--cta);background:var(--cta-subtle)}
+.icon-cell.selected::after{content:'';position:absolute;inset:0;
+  border-radius:calc(var(--r-s)-2px);box-shadow:inset 0 0 0 1.5px var(--cta)}
+/* Upload cell */
+.icon-cell.upload-cell{flex-direction:column;gap:3px;border-style:dashed}
+.icon-cell.upload-cell:hover{border-color:var(--cta);color:var(--cta)}
+.upload-cell-text{font-size:9px;color:var(--dim)}
+.icon-cell.upload-cell:hover .upload-cell-text{color:var(--cta)}
+/* Custom uploaded icon */
+.icon-cell.has-upload img{width:100%;height:100%;object-fit:contain;padding:4px}
+.icon-cell .del-btn{position:absolute;top:2px;right:2px;width:14px;height:14px;
+  border-radius:50%;background:rgba(248,113,113,.9);color:#fff;font-size:9px;
+  display:none;align-items:center;justify-content:center;cursor:pointer;
+  border:none;line-height:1}
+.icon-cell.has-upload:hover .del-btn{display:flex}
+/* Loading cell */
+.icon-cell.loading-cell{pointer-events:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,.15);
+  border-top-color:var(--cta);border-radius:50%;animation:spin .7s linear infinite}
+
+/* ── Set view ── */
+.set-view-row{display:flex;align-items:center;justify-content:space-between;
+  padding:9px 11px;border-radius:var(--r-s);
+  border:1px solid var(--border2);background:var(--surface2)}
+.set-view-info{display:flex;flex-direction:column;gap:2px}
+.set-view-label{font-size:12px;font-weight:500}
+.set-view-desc{font-size:11px;color:var(--dim)}
+.set-view-desc.saved{color:var(--success)}
+
+/* ── Toast ── */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(60px);
+  background:rgba(28,28,30,.97);border:1px solid rgba(255,255,255,.12);
+  border-radius:var(--r-m);padding:10px 18px;font-size:12px;
+  backdrop-filter:blur(16px);transition:transform .25s ease;z-index:9999;
+  color:#fff;white-space:nowrap;pointer-events:none;display:flex;align-items:center;gap:8px}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.success{color:var(--success)}
+.toast.error{color:var(--danger)}
+.toast.warn{color:var(--warn)}
+
+/* ── Confirm dialog ── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:200;
+  display:flex;align-items:center;justify-content:center;
+  backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .2s}
+.overlay.open{opacity:1;pointer-events:all}
+.dialog{background:#242426;border:1px solid var(--border);border-radius:var(--r-m);
+  padding:22px;width:320px;max-width:90vw;
+  box-shadow:0 16px 48px rgba(0,0,0,.6)}
+.dialog-title{font-size:14px;font-weight:600;margin-bottom:8px}
+.dialog-body{font-size:12px;color:var(--muted);margin-bottom:18px;line-height:1.6}
+.dialog-actions{display:flex;gap:8px;justify-content:flex-end}
+
+/* Divider */
+.divider{height:1px;background:var(--border2)}
+
+/* Badge */
+.badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:10px;
+  font-size:10px;font-weight:600}
+.badge-blue{background:rgba(59,130,246,.2);color:#93c5fd}
+.badge-purple{background:rgba(168,85,247,.2);color:#d8b4fe}
+
+/* Hotspot list in viewer (small pills) */
+.hotspot-list{position:absolute;top:16px;left:16px;display:flex;flex-direction:column;gap:6px}
+.hs-pill{display:flex;align-items:center;gap:7px;padding:5px 10px;
+  border-radius:20px;background:rgba(27,27,29,.82);border:1px solid rgba(255,255,255,.12);
+  font-size:11px;cursor:pointer;backdrop-filter:blur(8px);transition:all .15s}
+.hs-pill:hover{border-color:rgba(255,255,255,.25);color:#fff}
+.hs-pill.active-hs{border-color:var(--cta);background:rgba(59,130,246,.15)}
+.hs-pill-dot{width:7px;height:7px;border-radius:50%;background:var(--cta);flex-shrink:0}
+.hs-pill-dot.proximity-dot{background:#a855f7}
+</style>
+</head>
+<body>
+
+<!-- Topbar -->
+<div class="topbar">
+  <div class="topbar-logo">
+    <svg viewBox="0 0 24 24" fill="none">
+      <polygon points="12,2 22,20 2,20" fill="#3b82f6" opacity=".9"/>
+      <polygon points="12,7 20,20 4,20" fill="#1b1b1d"/>
+      <circle cx="12" cy="14.5" r="2.5" fill="#60a5fa"/>
+    </svg>
+    Aholo3D · 热点编辑器
+  </div>
+  <div class="topbar-actions">
+    <button class="btn btn-ghost btn-sm" onclick="toast('已退出编辑')">退出</button>
+    <button class="btn btn-primary btn-sm" onclick="saveAll()">保存并发布</button>
+  </div>
+</div>
+
+<!-- App body -->
+<div class="app">
+
+  <!-- Viewer -->
+  <div class="viewer" id="viewer">
+    <canvas id="viewer-canvas"></canvas>
+
+    <div class="viewer-hint">点击热点查看编辑面板 · 点击「+ 添加热点」新增</div>
+
+    <!-- Hotspot list sidebar (top-left) -->
+    <div class="hotspot-list" id="hotspot-list"></div>
+
+    <!-- Hotspot markers -->
+    <div id="markers-container"></div>
+
+    <!-- Add hotspot -->
+    <button class="add-hotspot-btn" onclick="addHotspot()">
+      <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8">
+        <line x1="7" y1="2" x2="7" y2="12"/><line x1="2" y1="7" x2="12" y2="7"/>
+      </svg>
+      添加热点
+    </button>
+  </div>
+
+  <!-- Right edit panel -->
+  <div class="right-panel" id="right-panel">
+    <div class="panel-empty" id="panel-empty">
+      <svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.5">
+        <circle cx="20" cy="20" r="14"/>
+        <circle cx="20" cy="20" r="5"/>
+        <line x1="20" y1="6" x2="20" y2="10"/>
+        <line x1="20" y1="30" x2="20" y2="34"/>
+        <line x1="6" y1="20" x2="10" y2="20"/>
+        <line x1="30" y1="20" x2="34" y2="20"/>
+      </svg>
+      <span>点击场景中的热点<br>开始编辑</span>
+    </div>
+
+    <!-- Edit form (hidden until hotspot selected) -->
+    <div id="panel-form" style="display:flex;flex-direction:column;height:100%;overflow:hidden">
+
+      <!-- Header -->
+      <div class="panel-hd">
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="panel-hd-title" id="panel-title">热点编辑</div>
+          <span class="badge badge-blue" id="panel-seq">＃1</span>
+        </div>
+        <button class="panel-close" onclick="closePanel()">×</button>
+      </div>
+
+      <!-- Scrollable form -->
+      <div class="panel-body" id="panel-body">
+
+        <!-- 1. 热点名称 -->
+        <div class="form-section">
+          <div class="section-label">热点名称</div>
+          <input class="form-input" id="hs-name" placeholder="输入热点名称（带标题样式时必填）"
+                 oninput="onNameInput()">
+          <div class="input-hint" id="name-hint" style="display:none">请填写热点名称后选择带标题样式</div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- 2. 热点样式 -->
+        <div class="form-section">
+          <div class="section-label">热点样式</div>
+          <div class="style-grid" id="style-grid">
+            <!-- 无标题 -->
+            <div class="style-card selected" data-style="icon-only" onclick="selectStyle('icon-only',this)">
+              <div class="sc-preview">
+                <div class="mini-ring">🔵</div>
+              </div>
+              <div class="sc-label">无标题</div>
+            </div>
+            <!-- 带标题 -->
+            <div class="style-card" data-style="with-title" onclick="selectStyle('with-title',this)">
+              <div class="sc-preview" style="flex-direction:row;justify-content:center">
+                <div class="mini-ring">🔵</div>
+                <div class="mini-title-chip" style="margin-left:4px">名称</div>
+              </div>
+              <div class="sc-label">带标题</div>
+            </div>
+            <!-- 无标题带序号 -->
+            <div class="style-card" data-style="numbered" onclick="selectStyle('numbered',this)">
+              <div class="sc-preview">
+                <div class="mini-ring" style="position:relative">🔵
+                  <div class="mini-seq">1</div>
+                </div>
+              </div>
+              <div class="sc-label">序号</div>
+            </div>
+            <!-- 带标题带序号 -->
+            <div class="style-card" data-style="numbered-title" onclick="selectStyle('numbered-title',this)">
+              <div class="sc-preview" style="flex-direction:row;justify-content:center">
+                <div class="mini-ring" style="position:relative">🔵
+                  <div class="mini-seq">1</div>
+                </div>
+                <div class="mini-title-chip" style="margin-left:4px">名称</div>
+              </div>
+              <div class="sc-label">序号+标题</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- 3. 展开方式 -->
+        <div class="form-section">
+          <div class="section-label">展开方式</div>
+          <div class="radio-group">
+            <div class="radio-item selected" data-open="click" onclick="selectOpen('click',this)">
+              <div class="radio-dot"></div>
+              <div class="radio-text">
+                <div class="radio-name">点击打开</div>
+                <div class="radio-desc">用户主动点击热点 Icon 后打开弹窗</div>
+              </div>
+            </div>
+            <div class="radio-item" data-open="proximity" onclick="selectOpen('proximity',this)">
+              <div class="radio-dot"></div>
+              <div class="radio-text">
+                <div class="radio-name">靠近打开</div>
+                <div class="radio-desc">相机靠近热点区域时自动触发，同时仅触发一个</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- 4. Icon 样式 -->
+        <div class="form-section">
+          <div class="section-label">Icon 样式</div>
+          <div class="icon-grid" id="icon-grid">
+            <!-- Upload slot -->
+            <div class="icon-cell upload-cell" id="upload-cell" onclick="triggerUpload()" title="上传自定义 Icon">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M8 10 L8 3 M5 6 L8 3 L11 6"/>
+                <path d="M3 11 L3 13 L13 13 L13 11"/>
+              </svg>
+              <div class="upload-cell-text">上传</div>
+              <input type="file" id="icon-file-input" accept=".png,.jpg,.jpeg,.gif,.webp"
+                     style="display:none" onchange="handleIconUpload(event)">
+            </div>
+            <!-- Preset icons -->
+            <div class="icon-cell selected" data-icon="📍" onclick="selectIcon('📍',this)">📍</div>
+            <div class="icon-cell" data-icon="🔵" onclick="selectIcon('🔵',this)">🔵</div>
+            <div class="icon-cell" data-icon="⭐" onclick="selectIcon('⭐',this)">⭐</div>
+            <div class="icon-cell" data-icon="🔴" onclick="selectIcon('🔴',this)">🔴</div>
+            <div class="icon-cell" data-icon="🟡" onclick="selectIcon('🟡',this)">🟡</div>
+            <div class="icon-cell" data-icon="💡" onclick="selectIcon('💡',this)">💡</div>
+            <div class="icon-cell" data-icon="📷" onclick="selectIcon('📷',this)">📷</div>
+            <div class="icon-cell" data-icon="🎯" onclick="selectIcon('🎯',this)">🎯</div>
+            <div class="icon-cell" data-icon="🏷" onclick="selectIcon('🏷',this)">🏷</div>
+            <div class="icon-cell" data-icon="💬" onclick="selectIcon('💬',this)">💬</div>
+            <div class="icon-cell" data-icon="🎪" onclick="selectIcon('🎪',this)">🎪</div>
+            <div class="icon-cell" data-icon="🔖" onclick="selectIcon('🔖',this)">🔖</div>
+            <div class="icon-cell" data-icon="🎭" onclick="selectIcon('🎭',this)">🎭</div>
+            <div class="icon-cell" data-icon="🌟" onclick="selectIcon('🌟',this)">🌟</div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- 5. 设置视角 -->
+        <div class="form-section">
+          <div class="section-label">视角绑定</div>
+          <div class="set-view-row">
+            <div class="set-view-info">
+              <div class="set-view-label">绑定当前视角</div>
+              <div class="set-view-desc" id="view-desc">点击热点时相机跳转至此视角</div>
+            </div>
+            <button class="btn btn-ghost btn-sm" onclick="setView()" id="set-view-btn">设置视角</button>
+          </div>
+        </div>
+
+      </div><!-- /panel-body -->
+
+      <!-- Footer -->
+      <div class="panel-ft">
+        <button class="btn btn-ghost" onclick="deleteHotspot()">删除热点</button>
+        <button class="btn btn-primary" onclick="confirmSave()">确认保存</button>
+      </div>
+
+    </div><!-- /panel-form -->
+  </div><!-- /right-panel -->
+</div><!-- /app -->
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <svg id="toast-icon" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"></svg>
+  <span id="toast-text"></span>
+</div>
+
+<!-- Delete confirm dialog -->
+<div class="overlay" id="delete-overlay" onclick="if(event.target===this)closeDialog('delete-overlay')">
+  <div class="dialog">
+    <div class="dialog-title">删除热点</div>
+    <div class="dialog-body">确认删除此热点？操作不可撤销。</div>
+    <div class="dialog-actions">
+      <button class="btn btn-ghost btn-sm" onclick="closeDialog('delete-overlay')">取消</button>
+      <button class="btn btn-sm" style="background:#f87171;color:#fff;border:none" onclick="confirmDelete()">删除</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================================================================
+   State
+   ================================================================ */
+let hotspots = [
+  { id:1, name:'大厅入口', style:'icon-only', open:'click', icon:'📍', view:null, x:.22, y:.65 },
+  { id:2, name:'展示区',   style:'with-title', open:'click', icon:'🔵', view:{yaw:30,pitch:-10}, x:.5, y:.55 },
+  { id:3, name:'休息区',   style:'numbered', open:'proximity', icon:'⭐', view:null, x:.75, y:.70 },
+];
+let nextId = 4;
+let selectedId = null;
+let editState = {};    // draft being edited
+
+/* ================================================================
+   Viewer background
+   ================================================================ */
+const bgCanvas = document.getElementById('viewer-canvas');
+const bx = bgCanvas.getContext('2d');
+
+function drawViewer() {
+  const W = bgCanvas.width = bgCanvas.offsetWidth;
+  const H = bgCanvas.height = bgCanvas.offsetHeight;
+  if (!W || !H) return;
+
+  // Sky gradient (360 panorama feel)
+  const sky = bx.createLinearGradient(0,0,0,H*.55);
+  sky.addColorStop(0,'#0f0f18'); sky.addColorStop(1,'#1a1a2e');
+  bx.fillStyle = sky; bx.fillRect(0,0,W,H*.55);
+
+  // Ground
+  const gnd = bx.createLinearGradient(0,H*.55,0,H);
+  gnd.addColorStop(0,'#1c1c28'); gnd.addColorStop(1,'#14141e');
+  bx.fillStyle = gnd; bx.fillRect(0,H*.55,W,H*.45);
+
+  // Horizon glow
+  const hg = bx.createRadialGradient(W*.5,H*.52,0,W*.5,H*.52,W*.4);
+  hg.addColorStop(0,'rgba(59,130,246,.12)'); hg.addColorStop(1,'rgba(0,0,0,0)');
+  bx.fillStyle = hg; bx.fillRect(0,0,W,H);
+
+  // Floor grid
+  bx.strokeStyle='rgba(59,130,246,.07)'; bx.lineWidth=1;
+  const vp = {x:W*.5, y:H*.55};
+  for(let i=-10;i<=10;i++){
+    const bx2 = vp.x + i*(W/20);
+    bx.beginPath(); bx.moveTo(vp.x,vp.y); bx.lineTo(bx2,H); bx.stroke();
+  }
+  for(let i=1;i<=6;i++){
+    const y = vp.y + (H - vp.y) * (i/6);
+    bx.beginPath(); bx.moveTo(0,y); bx.lineTo(W,y); bx.stroke();
+  }
+
+  // Ambient particles
+  for(let i=0;i<40;i++){
+    const px = (Math.sin(i*37.3)*0.5+0.5)*W;
+    const py = (Math.cos(i*19.7)*0.5+0.5)*H*.5;
+    const r  = 0.5+Math.random()*1.5;
+    bx.fillStyle=`rgba(148,197,255,${.1+Math.random()*.15})`;
+    bx.beginPath(); bx.arc(px,py,r,0,Math.PI*2); bx.fill();
+  }
+
+  // Central structure silhouette
+  const sx=W*.5, sy=H*.45, sw=W*.25;
+  bx.fillStyle='rgba(30,30,50,.8)';
+  bx.fillRect(sx-sw/2, sy-H*.15, sw, H*.2);
+  bx.fillRect(sx-sw/3.5, sy-H*.25, sw/5, H*.1);
+
+  // Window lights on structure
+  [[-.35,-.1],[-.1,-.08],[.15,-.12],[-.3,-.18],[.2,-.2]].forEach(([dx,dy])=>{
+    const wx=sx+dx*sw, wy=sy+dy*H;
+    bx.fillStyle='rgba(255,220,130,.25)';
+    bx.fillRect(wx-5,wy-6,10,12);
+  });
+
+  // Vignette
+  const vig=bx.createRadialGradient(W/2,H/2,H*.2,W/2,H/2,H*.8);
+  vig.addColorStop(0,'rgba(0,0,0,0)'); vig.addColorStop(1,'rgba(0,0,0,.55)');
+  bx.fillStyle=vig; bx.fillRect(0,0,W,H);
+}
+
+window.addEventListener('resize',()=>{drawViewer();renderMarkers()});
+setTimeout(()=>{drawViewer();renderMarkers();renderHotspotList()},50);
+
+/* ================================================================
+   Hotspot Markers
+   ================================================================ */
+function renderMarkers() {
+  const c = document.getElementById('markers-container');
+  c.innerHTML = '';
+  const v = document.getElementById('viewer');
+
+  hotspots.forEach(hs => {
+    const el = document.createElement('div');
+    el.className = 'hotspot-marker' +
+      (hs.style==='with-title'||hs.style==='numbered-title' ? ' show-title' : '') +
+      (hs.open==='proximity' ? ' proximity-mode' : '');
+    el.style.left = (hs.x*100)+'%';
+    el.style.top  = (hs.y*100)+'%';
+
+    // Proximity aura
+    const aura = document.createElement('div');
+    aura.className = 'prox-aura';
+    aura.style.width = aura.style.height = '80px';
+    el.appendChild(aura);
+
+    // Ring
+    const ring = document.createElement('div');
+    ring.className = 'hm-ring' +
+      (hs.id===selectedId ? ' selected' : '') +
+      (hs.open==='proximity' ? ' proximity' : '');
+
+    // Icon
+    const icon = document.createElement('div');
+    icon.className = 'hm-icon';
+    if(hs.customIcon) {
+      const img = document.createElement('img');
+      img.src = hs.customIcon; img.style.cssText='width:18px;height:18px;object-fit:contain';
+      icon.appendChild(img);
+    } else {
+      icon.textContent = hs.icon || '📍';
+    }
+    ring.appendChild(icon);
+
+    // Sequence badge
+    const idx = hotspots.indexOf(hs)+1;
+    if(hs.style==='numbered'||hs.style==='numbered-title'){
+      const seq = document.createElement('div');
+      seq.className = 'hm-seq'; seq.textContent = idx;
+      ring.appendChild(seq);
+    }
+    el.appendChild(ring);
+
+    // Title chip
+    const title = document.createElement('div');
+    title.className = 'hm-title';
+    title.textContent = hs.name||'未命名';
+    el.appendChild(title);
+
+    el.addEventListener('click', ()=>openPanel(hs.id));
+    c.appendChild(el);
+  });
+}
+
+function renderHotspotList() {
+  const list = document.getElementById('hotspot-list');
+  list.innerHTML = '';
+  hotspots.forEach((hs,i)=>{
+    const pill = document.createElement('div');
+    pill.className = 'hs-pill' + (hs.id===selectedId?' active-hs':'');
+    pill.innerHTML = `<div class="hs-pill-dot ${hs.open==='proximity'?'proximity-dot':''}"></div>
+      <span>${i+1}. ${hs.name||'未命名'}</span>`;
+    pill.addEventListener('click',()=>openPanel(hs.id));
+    list.appendChild(pill);
+  });
+}
+
+/* ================================================================
+   Panel
+   ================================================================ */
+function openPanel(id) {
+  selectedId = id;
+  const hs = hotspots.find(h=>h.id===id);
+  if(!hs) return;
+
+  // Clone to edit state
+  editState = { ...hs };
+
+  document.getElementById('panel-empty').style.display='none';
+  document.getElementById('panel-form').style.display='flex';
+
+  // Populate fields
+  document.getElementById('panel-title').textContent = '热点 · ' + (hs.name||'未命名');
+  document.getElementById('panel-seq').textContent = '＃' + (hotspots.indexOf(hs)+1);
+  document.getElementById('hs-name').value = hs.name || '';
+  document.getElementById('name-hint').style.display='none';
+  document.getElementById('hs-name').classList.remove('error');
+
+  // Style cards
+  document.querySelectorAll('#style-grid .style-card').forEach(c=>{
+    c.classList.toggle('selected', c.dataset.style===hs.style);
+  });
+
+  // Open mode
+  document.querySelectorAll('.radio-item').forEach(r=>{
+    r.classList.toggle('selected', r.dataset.open===hs.open);
+  });
+
+  // Icon
+  syncIconSelection(hs);
+
+  // View
+  const vd = document.getElementById('view-desc');
+  const vb = document.getElementById('set-view-btn');
+  if(hs.view){
+    vd.textContent='已设置 · 偏航 '+hs.view.yaw+'° 俯仰 '+hs.view.pitch+'°';
+    vd.classList.add('saved');
+    vb.textContent='重新设置';
+  } else {
+    vd.textContent='点击热点时相机跳转至此视角';
+    vd.classList.remove('saved');
+    vb.textContent='设置视角';
+  }
+
+  renderMarkers();
+  renderHotspotList();
+}
+
+function syncIconSelection(hs) {
+  const grid = document.getElementById('icon-grid');
+  grid.querySelectorAll('.icon-cell').forEach(c=>{
+    c.classList.remove('selected');
+    if(c.dataset.icon && c.dataset.icon===hs.icon && !hs.customIcon) c.classList.add('selected');
+  });
+  const uploadCell = document.getElementById('upload-cell');
+  if(hs.customIcon) {
+    uploadCell.classList.add('selected','has-upload');
+    uploadCell.innerHTML = `<img src="${hs.customIcon}"><button class="del-btn" onclick="deleteCustomIcon(event)">×</button>`;
+  }
+}
+
+function closePanel() {
+  selectedId = null;
+  editState = {};
+  document.getElementById('panel-empty').style.display='flex';
+  document.getElementById('panel-form').style.display='none';
+  renderMarkers();
+  renderHotspotList();
+}
+
+/* ================================================================
+   Form interactions
+   ================================================================ */
+function onNameInput() {
+  const val = document.getElementById('hs-name').value;
+  editState.name = val;
+  if(val.trim()) {
+    document.getElementById('name-hint').style.display='none';
+    document.getElementById('hs-name').classList.remove('error');
+  }
+}
+
+function selectStyle(style, el) {
+  const needsTitle = style==='with-title'||style==='numbered-title';
+  const name = document.getElementById('hs-name').value.trim();
+
+  if(needsTitle && !name) {
+    document.getElementById('name-hint').style.display='block';
+    document.getElementById('hs-name').classList.add('error');
+    document.getElementById('hs-name').focus();
+    toast('请先填写热点名称','warn');
+    return;
+  }
+
+  document.querySelectorAll('#style-grid .style-card').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+  editState.style = style;
+}
+
+function selectOpen(mode, el) {
+  document.querySelectorAll('.radio-item').forEach(r=>r.classList.remove('selected'));
+  el.classList.add('selected');
+  editState.open = mode;
+}
+
+function selectIcon(icon, el) {
+  document.querySelectorAll('#icon-grid .icon-cell').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+  editState.icon = icon;
+  editState.customIcon = null;
+  // Restore upload cell
+  const uc = document.getElementById('upload-cell');
+  uc.classList.remove('selected','has-upload');
+  uc.innerHTML = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+    <path d="M8 10 L8 3 M5 6 L8 3 L11 6"/><path d="M3 11 L3 13 L13 13 L13 11"/></svg>
+    <div class="upload-cell-text">上传</div>
+    <input type="file" id="icon-file-input" accept=".png,.jpg,.jpeg,.gif,.webp"
+           style="display:none" onchange="handleIconUpload(event)">`;
+}
+
+function setView() {
+  // Simulate capturing current camera
+  const yaw = Math.round(Math.random()*360-180);
+  const pitch = Math.round(Math.random()*60-30);
+  editState.view = {yaw,pitch};
+  document.getElementById('view-desc').textContent='已设置 · 偏航 '+yaw+'° 俯仰 '+pitch+'°';
+  document.getElementById('view-desc').classList.add('saved');
+  document.getElementById('set-view-btn').textContent='重新设置';
+  toast('视角已记录','success');
+}
+
+/* ================================================================
+   Icon upload
+   ================================================================ */
+function triggerUpload() {
+  const uc = document.getElementById('upload-cell');
+  if(uc.classList.contains('has-upload')) return;
+  const fi = document.getElementById('icon-file-input');
+  if(fi) fi.click();
+}
+
+function handleIconUpload(e) {
+  const file = e.target.files[0];
+  if(!file) return;
+
+  const allowed = ['image/png','image/jpeg','image/gif','image/webp'];
+  if(!allowed.includes(file.type)){
+    toast('仅支持 PNG / JPG / GIF / WEBP 格式','error');
+    return;
+  }
+
+  // Show loading
+  const uc = document.getElementById('upload-cell');
+  uc.innerHTML = '<div class="spinner"></div>';
+  uc.classList.add('loading-cell');
+  document.querySelectorAll('#icon-grid .icon-cell').forEach(c=>c.classList.remove('selected'));
+
+  // Simulate upload
+  setTimeout(()=>{
+    const rand = Math.random();
+    if(rand < 0.15) {
+      // Simulate failure
+      uc.classList.remove('loading-cell');
+      uc.innerHTML = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M8 10 L8 3 M5 6 L8 3 L11 6"/><path d="M3 11 L3 13 L13 13 L13 11"/></svg>
+        <div class="upload-cell-text">上传</div>
+        <input type="file" id="icon-file-input" accept=".png,.jpg,.jpeg,.gif,.webp"
+               style="display:none" onchange="handleIconUpload(event)">`;
+      toast('Icon 上传失败，请稍后重试','error');
+      return;
+    }
+
+    const url = URL.createObjectURL(file);
+    editState.customIcon = url;
+    editState.icon = null;
+
+    uc.classList.remove('loading-cell');
+    uc.classList.add('selected','has-upload');
+    uc.innerHTML = `<img src="${url}"><button class="del-btn" onclick="deleteCustomIcon(event)">×</button>`;
+
+    toast('Icon 上传成功，已自动选中','success');
+    e.target.value='';
+  }, 1200 + Math.random()*600);
+}
+
+function deleteCustomIcon(e) {
+  e.stopPropagation();
+  editState.customIcon = null;
+  const uc = document.getElementById('upload-cell');
+  uc.classList.remove('selected','has-upload');
+  uc.innerHTML = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+    <path d="M8 10 L8 3 M5 6 L8 3 L11 6"/><path d="M3 11 L3 13 L13 13 L13 11"/></svg>
+    <div class="upload-cell-text">上传</div>
+    <input type="file" id="icon-file-input" accept=".png,.jpg,.jpeg,.gif,.webp"
+           style="display:none" onchange="handleIconUpload(event)">`;
+  toast('自定义 Icon 已删除');
+}
+
+/* ================================================================
+   Save / Delete
+   ================================================================ */
+function confirmSave() {
+  const hs = hotspots.find(h=>h.id===selectedId);
+  if(!hs) return;
+
+  // Validate name if title style
+  const name = document.getElementById('hs-name').value.trim();
+  const needsTitle = editState.style==='with-title'||editState.style==='numbered-title';
+  if(needsTitle && !name) {
+    document.getElementById('name-hint').style.display='block';
+    document.getElementById('hs-name').classList.add('error');
+    toast('请先填写热点名称','warn');
+    return;
+  }
+
+  // Apply edits
+  editState.name = name;
+  Object.assign(hs, editState);
+
+  // Update panel header
+  document.getElementById('panel-title').textContent='热点 · '+(hs.name||'未命名');
+
+  renderMarkers();
+  renderHotspotList();
+  toast('热点已保存','success');
+}
+
+function saveAll() {
+  toast('所有更改已保存并发布','success');
+}
+
+function deleteHotspot() {
+  document.getElementById('delete-overlay').classList.add('open');
+}
+
+function confirmDelete() {
+  hotspots = hotspots.filter(h=>h.id!==selectedId);
+  closeDialog('delete-overlay');
+  closePanel();
+  renderMarkers();
+  renderHotspotList();
+  toast('热点已删除');
+}
+
+function closeDialog(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+/* ================================================================
+   Add hotspot
+   ================================================================ */
+function addHotspot() {
+  const hs = {
+    id: nextId++,
+    name: '',
+    style: 'icon-only',
+    open: 'click',
+    icon: '📍',
+    customIcon: null,
+    view: null,
+    x: .3 + Math.random()*.4,
+    y: .45 + Math.random()*.3,
+  };
+  hotspots.push(hs);
+  renderMarkers();
+  renderHotspotList();
+  openPanel(hs.id);
+  toast('新热点已添加，请完善配置');
+}
+
+/* ================================================================
+   Toast
+   ================================================================ */
+let toastT;
+function toast(msg, type='default') {
+  const el = document.getElementById('toast');
+  const icon = document.getElementById('toast-icon');
+  const text = document.getElementById('toast-text');
+  text.textContent = msg;
+  el.className = 'toast show ' + type;
+  // icon SVG path by type
+  const icons = {
+    success: '<circle cx="7" cy="7" r="6"/><polyline points="4.5,7 6.5,9 9.5,5"/>',
+    error:   '<circle cx="7" cy="7" r="6"/><line x1="7" y1="4" x2="7" y2="8"/><circle cx="7" cy="10" r=".5" fill="currentColor"/>',
+    warn:    '<polygon points="7,1 13,13 1,13"/><line x1="7" y1="6" x2="7" y2="9"/><circle cx="7" cy="11" r=".5" fill="currentColor"/>',
+    default: '',
+  };
+  icon.innerHTML = icons[type]||'';
+  clearTimeout(toastT);
+  toastT = setTimeout(()=>el.classList.remove('show'), 2600);
+}
+</script>
+</body>
+</html>
