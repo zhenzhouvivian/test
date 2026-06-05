@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>合并流程图 v2</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #f0f4f8;
+      font-family: 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 32px 24px 48px;
+    }
+    h1 {
+      font-size: 16px;
+      font-weight: 600;
+      color: #1a2332;
+      margin-bottom: 28px;
+      letter-spacing: .02em;
+    }
+    .chart-scroll {
+      width: 100%;
+      overflow-x: auto;
+    }
+    svg {
+      display: block;
+      margin: 0 auto;
+    }
+
+    /* Node styles */
+    .node-rect    { fill: #ffffff; stroke: #4a90d9; stroke-width: 1.5; rx: 6; }
+    .node-rect-new { fill: #e8f4ff; stroke: #1d6fc4; stroke-width: 2; }
+    .node-diamond  { fill: #fff7e6; stroke: #f5a623; stroke-width: 1.5; }
+    .node-terminal { fill: #1d6fc4; stroke: none; rx: 20; }
+    .node-action   { fill: #f0fff4; stroke: #27ae60; stroke-width: 1.5; rx: 6; }
+    .node-branch   { fill: #fef9f0; stroke: #e8960c; stroke-width: 1.5; rx: 6; }
+    .node-end      { fill: #e8f0fe; stroke: #4a6cf7; stroke-width: 1.5; rx: 6; }
+
+    .label-main { font-size: 12px; fill: #1a2332; font-weight: 500; }
+    .label-sub  { font-size: 10px; fill: #5a6a80; }
+    .label-white { font-size: 12px; fill: #ffffff; font-weight: 600; }
+    .label-diamond { font-size: 11px; fill: #7a4800; font-weight: 500; }
+    .label-new  { font-size: 12px; fill: #0d47a1; font-weight: 600; }
+
+    .arrow { stroke: #4a6085; stroke-width: 1.5; fill: none; marker-end: url(#arr); }
+    .arrow-yes { stroke: #27ae60; stroke-width: 1.5; fill: none; marker-end: url(#arr-g); }
+    .arrow-no  { stroke: #e05c00; stroke-width: 1.5; fill: none; marker-end: url(#arr-o); }
+    .arrow-new { stroke: #1d6fc4; stroke-width: 2; fill: none; stroke-dasharray: 5,3; marker-end: url(#arr-b); }
+
+    .edge-label { font-size: 10px; font-weight: 600; }
+    .yes-label  { fill: #27ae60; }
+    .no-label   { fill: #e05c00; }
+
+    .changed-badge {
+      font-size: 9px; fill: #fff; font-weight: 700;
+    }
+    .badge-bg { fill: #e53935; rx: 3; }
+
+    /* Legend */
+    .legend { font-size: 11px; fill: #5a6a80; }
+  </style>
+</head>
+<body>
+<h1>合并流程图 · 导入已有 Project + 高斯对象</h1>
+
+<div class="chart-scroll">
+<svg width="1480" height="580" viewBox="0 0 1480 580" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Arrow markers -->
+    <marker id="arr"   markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="#4a6085"/>
+    </marker>
+    <marker id="arr-g" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="#27ae60"/>
+    </marker>
+    <marker id="arr-o" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="#e05c00"/>
+    </marker>
+    <marker id="arr-b" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="#1d6fc4"/>
+    </marker>
+
+    <!-- Shadow -->
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="rgba(0,0,0,.10)"/>
+    </filter>
+    <filter id="shadow-new" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="rgba(29,111,196,.20)"/>
+    </filter>
+  </defs>
+
+  <!-- ============================================================
+       BACKGROUND SECTIONS
+       ============================================================ -->
+  <!-- New flow section highlight -->
+  <rect x="12" y="60" width="380" height="460" rx="10"
+        fill="rgba(29,111,196,.04)" stroke="#1d6fc4" stroke-width="1"
+        stroke-dasharray="6,4"/>
+  <text x="202" y="52" text-anchor="middle" font-size="11" fill="#1d6fc4" font-weight="600">● 新流程（简化）</text>
+
+  <!-- Unchanged section -->
+  <rect x="414" y="60" width="1050" height="460" rx="10"
+        fill="rgba(74,144,217,.02)" stroke="#c0ccd8" stroke-width="1"
+        stroke-dasharray="4,4"/>
+  <text x="939" y="52" text-anchor="middle" font-size="11" fill="#7a8ea0" font-weight="500">— 保持不变 —</text>
+
+  <!-- ============================================================
+       NEW FLOW NODES (left section)
+       ============================================================ -->
+
+  <!-- Node 1: 进入编辑器 -->
+  <g filter="url(#shadow-new)">
+    <rect x="62" y="100" width="140" height="48" rx="24"
+          fill="#1d6fc4" stroke="none"/>
+    <text x="132" y="121" text-anchor="middle" class="label-white">进入编辑器</text>
+  </g>
+
+  <!-- Arrow 1→2 -->
+  <line x1="132" y1="148" x2="132" y2="178" class="arrow-new"/>
+
+  <!-- Node 2: 点击导入 (NEW, was multiple steps) -->
+  <g filter="url(#shadow-new)">
+    <rect x="52" y="178" width="160" height="52" rx="6"
+          fill="#e8f4ff" stroke="#1d6fc4" stroke-width="2"/>
+    <text x="132" y="199" text-anchor="middle" class="label-new">点击「导入」</text>
+    <text x="132" y="215" text-anchor="middle" class="label-sub">工具栏一步直达</text>
+    <!-- NEW badge -->
+    <rect x="178" y="176" width="30" height="14" rx="3" fill="#e53935"/>
+    <text x="193" y="187" text-anchor="middle" class="changed-badge">改</text>
+  </g>
+
+  <!-- Arrow 2→3 -->
+  <line x1="132" y1="230" x2="132" y2="260" class="arrow-new"/>
+
+  <!-- Node 3: 选择已有 project 和高斯对象 (NEW) -->
+  <g filter="url(#shadow-new)">
+    <rect x="32" y="260" width="200" height="64" rx="6"
+          fill="#e8f4ff" stroke="#1d6fc4" stroke-width="2"/>
+    <text x="132" y="282" text-anchor="middle" class="label-new">选择已有 Project</text>
+    <text x="132" y="298" text-anchor="middle" class="label-new">和高斯对象</text>
+    <text x="132" y="314" text-anchor="middle" class="label-sub">从项目库中选取</text>
+    <!-- NEW badge -->
+    <rect x="202" y="258" width="30" height="14" rx="3" fill="#e53935"/>
+    <text x="217" y="269" text-anchor="middle" class="changed-badge">改</text>
+  </g>
+
+  <!-- Arrow 3→校验1 -->
+  <line x1="232" y1="292" x2="310" y2="292" class="arrow-new"/>
+  <line x1="310" y1="292" x2="460" y2="292" class="arrow-new"/>
+
+  <!-- ============================================================
+       UNCHANGED FLOW (right section, starts at 校验1)
+       ============================================================ -->
+
+  <!-- 校验1 diamond: 高斯模型点云量 > 1000万? -->
+  <g filter="url(#shadow)">
+    <polygon points="520,260 590,292 520,324 450,292"
+             fill="#fff7e6" stroke="#f5a623" stroke-width="1.5"/>
+    <text x="520" y="285" text-anchor="middle" class="label-diamond">点云量</text>
+    <text x="520" y="299" text-anchor="middle" class="label-diamond">&gt;1000万?</text>
+    <text x="520" y="313" text-anchor="middle" font-size="9" fill="#a06020">校验 1</text>
+  </g>
+
+  <!-- 是(超出) → up → 弹窗提示 -->
+  <line x1="520" y1="260" x2="520" y2="178" class="arrow-no"/>
+  <text x="526" y="222" class="edge-label no-label">是(超出)</text>
+
+  <!-- 弹窗提示 node (top branch, superscripted) -->
+  <g filter="url(#shadow)">
+    <rect x="444" y="116" width="152" height="52" rx="6"
+          fill="#fff0f0" stroke="#e05c00" stroke-width="1.5"/>
+    <text x="520" y="137" text-anchor="middle" class="label-main" fill="#c0392b">弹窗提示</text>
+    <text x="520" y="153" text-anchor="middle" class="label-sub">超出点云限制</text>
+    <text x="520" y="165" text-anchor="middle" class="label-sub">引导用户精简模型</text>
+  </g>
+
+  <!-- 否(通过) → 下一步 -->
+  <line x1="590" y1="292" x2="648" y2="292" class="arrow-yes"/>
+  <text x="616" y="285" class="edge-label yes-label">否(通过)</text>
+
+  <!-- 场景存在原始模型且生成完成? -->
+  <g filter="url(#shadow)">
+    <rect x="648" y="266" width="148" height="52" rx="6"
+          fill="#ffffff" stroke="#4a90d9" stroke-width="1.5"/>
+    <text x="722" y="286" text-anchor="middle" class="label-main">场景存在原始模型</text>
+    <text x="722" y="302" text-anchor="middle" class="label-main">且生成完成?</text>
+  </g>
+
+  <!-- → 展示在中间交互空间 -->
+  <line x1="796" y1="292" x2="856" y2="292" class="arrow"/>
+
+  <g filter="url(#shadow)">
+    <rect x="856" y="266" width="140" height="52" rx="6"
+          fill="#f0fff4" stroke="#27ae60" stroke-width="1.5"/>
+    <text x="926" y="286" text-anchor="middle" class="label-main">展示在</text>
+    <text x="926" y="302" text-anchor="middle" class="label-main">中间交互空间</text>
+  </g>
+
+  <!-- → 使用 Clone 进行平铺 -->
+  <line x1="996" y1="292" x2="1056" y2="292" class="arrow"/>
+
+  <g filter="url(#shadow)">
+    <rect x="1056" y="260" width="148" height="64" rx="6"
+          fill="#ffffff" stroke="#4a90d9" stroke-width="1.5"/>
+    <text x="1130" y="282" text-anchor="middle" class="label-main">使用 Clone</text>
+    <text x="1130" y="298" text-anchor="middle" class="label-main">进行平铺/</text>
+    <text x="1130" y="314" text-anchor="middle" class="label-main">控制粗细软件</text>
+  </g>
+
+  <!-- → 选择品质处理结果 -->
+  <line x1="1204" y1="292" x2="1248" y2="292" class="arrow"/>
+
+  <!-- Diamond: 选择品质 -->
+  <g filter="url(#shadow)">
+    <polygon points="1308,260 1368,292 1308,324 1248,292"
+             fill="#f5f0ff" stroke="#7c4dff" stroke-width="1.5"/>
+    <text x="1308" y="286" text-anchor="middle" font-size="11" fill="#4a148c" font-weight="500">选择品质</text>
+    <text x="1308" y="300" text-anchor="middle" font-size="11" fill="#4a148c" font-weight="500">处理结果</text>
+  </g>
+
+  <!-- 选项A: 空间调整 (上分支) -->
+  <line x1="1308" y1="260" x2="1308" y2="172" class="arrow"/>
+  <line x1="1308" y1="172" x2="1390" y2="172" class="arrow"/>
+  <text x="1314" y="218" font-size="10" fill="#7c4dff" font-weight="600">选项A</text>
+
+  <g filter="url(#shadow)">
+    <rect x="1390" y="146" width="76" height="52" rx="6"
+          fill="#f8f0ff" stroke="#9c27b0" stroke-width="1.5"/>
+    <text x="1428" y="167" text-anchor="middle" font-size="11" fill="#4a148c" font-weight="500">空间调整</text>
+    <text x="1428" y="181" text-anchor="middle" font-size="9" fill="#7a6090">配置朝向</text>
+    <text x="1428" y="191" text-anchor="middle" font-size="9" fill="#7a6090">平移点</text>
+  </g>
+
+  <!-- 选项B: 物理AI (下分支) -->
+  <line x1="1308" y1="324" x2="1308" y2="408" class="arrow"/>
+  <line x1="1308" y1="408" x2="1390" y2="408" class="arrow"/>
+  <text x="1314" y="368" font-size="10" fill="#7c4dff" font-weight="600">选项B</text>
+
+  <g filter="url(#shadow)">
+    <rect x="1390" y="382" width="76" height="52" rx="6"
+          fill="#e8f8ff" stroke="#0288d1" stroke-width="1.5"/>
+    <text x="1428" y="403" text-anchor="middle" font-size="11" fill="#01579b" font-weight="500">物理 AI</text>
+    <text x="1428" y="417" text-anchor="middle" font-size="9" fill="#4a7090">高级配置</text>
+    <text x="1428" y="427" text-anchor="middle" font-size="9" fill="#4a7090">精简点云</text>
+  </g>
+
+  <!-- Both branches converge → 点击保存继续 -->
+  <line x1="1428" y1="198" x2="1428" y2="300" class="arrow"/>
+  <line x1="1428" y1="382" x2="1428" y2="320" class="arrow"/>
+
+  <g filter="url(#shadow)">
+    <rect x="1386" y="300" width="84" height="20" rx="10"
+          fill="#1d6fc4" stroke="none"/>
+    <text x="1428" y="315" text-anchor="middle" font-size="10" fill="#fff" font-weight="600">点击保存继续</text>
+  </g>
+
+  <!-- → 直接操作进行合并 (far right or bottom) -->
+  <line x1="1428" y1="320" x2="1428" y2="370" class="arrow"/>
+  <g filter="url(#shadow)">
+    <rect x="1376" y="370" width="104" height="44" rx="6"
+          fill="#e8f0ff" stroke="#3f51b5" stroke-width="1.5"/>
+    <text x="1428" y="390" text-anchor="middle" font-size="11" fill="#1a237e" font-weight="500">直接操作</text>
+    <text x="1428" y="406" text-anchor="middle" font-size="11" fill="#1a237e" font-weight="500">进行合并</text>
+  </g>
+
+  <!-- → 进入合并模式执行 -->
+  <line x1="1428" y1="414" x2="1428" y2="458" class="arrow"/>
+  <g filter="url(#shadow)">
+    <rect x="1360" y="458" width="136" height="44" rx="22"
+          fill="#27ae60" stroke="none"/>
+    <text x="1428" y="476" text-anchor="middle" font-size="11" fill="#fff" font-weight="600">进入合并模式</text>
+    <text x="1428" y="492" text-anchor="middle" font-size="11" fill="#fff" font-weight="600">执行操作</text>
+  </g>
+
+  <!-- ============================================================
+       LEGEND
+       ============================================================ -->
+  <g transform="translate(32, 490)">
+    <rect x="0" y="0" width="360" height="28" rx="6"
+          fill="rgba(255,255,255,.7)" stroke="#dde4ec" stroke-width="1"/>
+    <!-- New -->
+    <rect x="10" y="8" width="12" height="12" rx="2" fill="#e8f4ff" stroke="#1d6fc4" stroke-width="1.5"/>
+    <text x="26" y="18" class="legend" fill="#1d6fc4" font-weight="600">新增/修改步骤</text>
+    <!-- Unchanged -->
+    <rect x="110" y="8" width="12" height="12" rx="2" fill="#fff" stroke="#4a90d9" stroke-width="1.5"/>
+    <text x="126" y="18" class="legend" fill="#5a6a80">保持不变</text>
+    <!-- Badge -->
+    <rect x="200" y="7" width="22" height="14" rx="3" fill="#e53935"/>
+    <text x="211" y="18" text-anchor="middle" font-size="9" fill="#fff" font-weight="700">改</text>
+    <text x="228" y="18" class="legend" fill="#c0392b">变更节点</text>
+    <!-- dashed -->
+    <line x1="296" y1="14" x2="326" y2="14" stroke="#1d6fc4" stroke-width="1.5"
+          stroke-dasharray="4,3" marker-end="url(#arr-b)"/>
+    <text x="332" y="18" class="legend" fill="#1d6fc4">新流程走向</text>
+  </g>
+
+</svg>
+</div>
+
+</body>
+</html>
