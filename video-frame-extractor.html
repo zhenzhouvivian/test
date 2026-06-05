@@ -728,7 +728,7 @@
                                 <strong>指定总帧数</strong>
                                 <span>按视频总时长自动均匀计算抽帧时间点。</span>
                                 <span class="field-row">
-                                    <input id="countInput" type="number" min="1" max="300" step="1" value="12" aria-label="总抽帧数量">
+                                    <input id="countInput" type="number" min="1" max="300" step="1" value="10" aria-label="总抽帧数量">
                                     <span class="field-unit">张</span>
                                 </span>
                             </span>
@@ -976,6 +976,8 @@
                     index: index + 1,
                     time,
                     url,
+                    width: canvas.width,
+                    height: canvas.height,
                     extension,
                     filename: buildFrameFilename(state.file.name, index + 1, time, extension)
                 });
@@ -1082,6 +1084,11 @@
                 return;
             }
 
+            if (!framesWithinOutputLimit()) {
+                setStatus(`下载全部已停止：存在超过 ${MAX_OUTPUT_SIZE}px 的图片，请重新抽帧。`, "error");
+                return;
+            }
+
             state.frames.forEach((frame, index) => {
                 window.setTimeout(() => {
                     const link = document.createElement("a");
@@ -1093,6 +1100,12 @@
                 }, index * 120);
             });
             showToast(`已开始下载 ${state.frames.length} 张图片`);
+        }
+
+        function framesWithinOutputLimit() {
+            return state.frames.every((frame) => {
+                return frame.width <= MAX_OUTPUT_SIZE && frame.height <= MAX_OUTPUT_SIZE;
+            });
         }
 
         function clearFrames() {
