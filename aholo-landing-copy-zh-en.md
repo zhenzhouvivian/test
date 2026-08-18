@@ -101,20 +101,41 @@
 
 ## 四、AI+ 应用
 
-| | 中文 | English |
-| --- | --- | --- |
-| **01 标题** | 设计改造 | Design & renovation |
-| **01 说明** | 精准户型生成、局改旧改、实景混合设计 | Precise floor plans, partial & urban retrofits, mixed real-scene design |
-| **02 标题** | 文旅文博 | Culture & heritage |
-| **02 说明** | 文化遗产数字化、线上展陈、沉浸式体验 | Heritage digitization, online exhibitions, immersive experiences |
-| **03 标题** | 安全检测 | Safety inspection |
-| **03 说明** | 建筑病害检测、危房排查、隐蔽工程AI验收 | Building defect detection, unsafe-structure screening, AI acceptance of concealed works |
-| **04 标题** | 空间编辑 | Spatial editing |
-| **04 说明** | 语义智能标注、对象智能分割、实景模型局部编辑 | Semantic labeling, object segmentation, local edits on real-scene models |
-| **05 标题** | 智能巡检 | Smart inspection |
-| **05 说明** | 实时模拟调度、巡检机器人对接、空间智能训练 | Real-time simulated dispatch, inspection-robot integration, spatial AI training |
-| **06 标题** | 数字孪生 | Digital twin |
-| **06 说明** | IoT 设备关联、实时状态映射、多时点差异对比 | IoT device linking, real-time state mapping, multi-temporal change comparison |
+【应用 01】
+
+设计改造 Design & renovation
+
+精准户型生成、局改旧改、实景混合设计 Precise floor plans, partial & urban retrofits, mixed real-scene design
+
+【应用 02】
+
+文旅文博 Culture & heritage
+
+文化遗产数字化、线上展陈、沉浸式体验 Heritage digitization, online exhibitions, immersive experiences
+
+【应用 03】
+
+安全检测 Safety inspection
+
+建筑病害检测、危房排查、隐蔽工程AI验收 Building defect detection, unsafe-structure screening, AI acceptance of concealed works
+
+【应用 04】
+
+空间编辑 Spatial editing
+
+语义智能标注、对象智能分割、实景模型局部编辑 Semantic labeling, object segmentation, local edits on real-scene models
+
+【应用 05】
+
+智能巡检 Smart inspection
+
+实时模拟调度、巡检机器人对接、空间智能训练 Real-time simulated dispatch, inspection-robot integration, spatial AI training
+
+【应用 06】
+
+数字孪生 Digital twin
+
+IoT 设备关联、实时状态映射、多时点差异对比 IoT device linking, real-time state mapping, multi-temporal change comparison
 
 ---
 
@@ -150,10 +171,40 @@ Auto-align Gaussian results to detect additions, removals, shifts, and shape cha
 **High-quality datasets · One capture, 100× more**  
 Beyond 3D models: semantically structured spatial datasets, ready for embodied AI, industrial simulation, and autonomous driving.
 
-**AI+ apps**  
-- Design & renovation — Precise floor plans, partial & urban retrofits, mixed real-scene design  
-- Culture & heritage — Heritage digitization, online exhibitions, immersive experiences  
-- Safety inspection — Building defect detection, unsafe-structure screening, AI acceptance of concealed works  
-- Spatial editing — Semantic labeling, object segmentation, local edits on real-scene models  
-- Smart inspection — Real-time simulated dispatch, inspection-robot integration, spatial AI training  
-- Digital twin — IoT device linking, real-time state mapping, multi-temporal change comparison  
+**AI+ 应用**
+
+【应用 01】
+
+设计改造 Design & renovation
+
+精准户型生成、局改旧改、实景混合设计 Precise floor plans, partial & urban retrofits, mixed real-scene design
+
+【应用 02】
+
+文旅文博 Culture & heritage
+
+文化遗产数字化、线上展陈、沉浸式体验 Heritage digitization, online exhibitions, immersive experiences
+
+【应用 03】
+
+安全检测 Safety inspection
+
+建筑病害检测、危房排查、隐蔽工程AI验收 Building defect detection, unsafe-structure screening, AI acceptance of concealed works
+
+【应用 04】
+
+空间编辑 Spatial editing
+
+语义智能标注、对象智能分割、实景模型局部编辑 Semantic labeling, object segmentation, local edits on real-scene models
+
+【应用 05】
+
+智能巡检 Smart inspection
+
+实时模拟调度、巡检机器人对接、空间智能训练 Real-time simulated dispatch, inspection-robot integration, spatial AI training
+
+【应用 06】
+
+数字孪生 Digital twin
+
+IoT 设备关联、实时状态映射、多时点差异对比 IoT device linking, real-time state mapping, multi-temporal change comparison
